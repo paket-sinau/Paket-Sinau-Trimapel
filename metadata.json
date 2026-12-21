@@ -1,0 +1,8 @@
+{
+  "name": "PAKET SINAU",
+  "description": "Platform pembelajaran interaktif Bahasa Indonesia multi-sekolah untuk peserta didik sekolah dasar dalam menghadapi Tes Kemampuan Akademik (TKA).",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
