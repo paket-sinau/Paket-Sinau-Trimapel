@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { apiRequest } from '../../lib/api';
+import { resolveAssetUrl } from '../../lib/assetUrl';
 import {
   filterChaptersByCompletion,
   getChapterCompletionDisplay,
@@ -514,7 +515,7 @@ export function StudentPortal({
 
             <div className="lg:col-span-5 bg-sky-50/60 border-t lg:border-t-0 lg:border-l border-white/70 min-h-[220px]">
               <img
-                src="/src/assets/images/hero_welcome_3d_1796195365738.jpg"
+                src={resolveAssetUrl('/src/assets/images/hero_welcome_3d_1796195365738.jpg')}
                 alt="Ilustrasi belajar Bahasa Indonesia bersama PAKET SINAU"
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-cover"
@@ -724,7 +725,7 @@ export function StudentPortal({
                   {chapters.length === 0 ? (
                     <div className="glass-surface rounded-3xl p-8 text-center max-w-2xl mx-auto">
                       <img
-                        src="/src/assets/images/materi_reading_3d_1796195365173.jpg"
+                        src={resolveAssetUrl('/src/assets/images/materi_reading_3d_1796195365173.jpg')}
                         alt="Ilustrasi meja belajar menunggu materi"
                         referrerPolicy="no-referrer"
                         className="w-64 h-48 object-cover rounded-2xl mx-auto mb-5 border border-white/80 shadow-sm"
@@ -905,7 +906,7 @@ export function StudentPortal({
                                     <div key={d.optionKey} className="inline-flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50/60 p-1.5">
                                       <span className="text-xs font-bold text-emerald-800">{d.optionKey}.</span>
                                       <img
-                                        src={d.imageUrl!}
+                                        src={resolveAssetUrl(d.imageUrl!)}
                                         alt={`Kunci jawaban ${d.optionKey}`}
                                         referrerPolicy="no-referrer"
                                         className="h-14 w-auto rounded object-contain bg-white"
@@ -923,7 +924,7 @@ export function StudentPortal({
                                 <p>• {c.itemText} → <strong>{c.correctCategory}</strong></p>
                                 {c.imageUrl && (
                                   <img
-                                    src={c.imageUrl}
+                                    src={resolveAssetUrl(c.imageUrl)}
                                     alt={c.itemText || `Item ${ci + 1}`}
                                     referrerPolicy="no-referrer"
                                     className="h-14 w-auto rounded border border-emerald-200 bg-white object-contain p-0.5 ml-3"
@@ -1085,7 +1086,7 @@ export function StudentPortal({
                             <span className="text-sm font-medium text-slate-800 truncate">{file.fileName}</span>
                           </div>
                           <a
-                            href={file.publicUrl}
+                            href={resolveAssetUrl(file.publicUrl)}
                             target="_blank"
                             rel="noreferrer"
                             className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-700 hover:underline shrink-0"
@@ -1113,7 +1114,7 @@ export function StudentPortal({
                         </h3>
                         {mat.illustrationUrl && (
                           <img
-                            src={mat.illustrationUrl}
+                            src={resolveAssetUrl(mat.illustrationUrl)}
                             alt={mat.subchapterTitle}
                             referrerPolicy="no-referrer"
                             className="max-h-64 rounded-xl border border-slate-200 object-contain"
@@ -1532,7 +1533,7 @@ export function StudentPortal({
 
               <div className="lg:col-span-5 h-52 lg:h-full bg-sky-50/60">
                 <img
-                  src="/src/assets/images/lencana_multi_subject_banner_1796640364128.jpg"
+                  src={resolveAssetUrl('/src/assets/images/lencana_multi_subject_banner_1796640364128.jpg')}
                   alt="Ilustrasi koleksi lencana prestasi Bahasa Indonesia, Matematika, dan IPAS"
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-cover"
@@ -1703,7 +1704,7 @@ export function StudentPortal({
                                   <div key={d.optionKey} className="inline-flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50/60 p-1.5">
                                     <span className="text-xs font-bold text-emerald-800">{d.optionKey}.</span>
                                     <img
-                                      src={d.imageUrl!}
+                                      src={resolveAssetUrl(d.imageUrl!)}
                                       alt={`Kunci jawaban ${d.optionKey}`}
                                       referrerPolicy="no-referrer"
                                       className="h-14 w-auto rounded object-contain bg-white"
@@ -1721,7 +1722,7 @@ export function StudentPortal({
                               <p>• {c.itemText} → <strong>{c.correctCategory}</strong></p>
                               {c.imageUrl && (
                                 <img
-                                  src={c.imageUrl}
+                                  src={resolveAssetUrl(c.imageUrl)}
                                   alt={c.itemText || `Item ${ci + 1}`}
                                   referrerPolicy="no-referrer"
                                   className="h-14 w-auto rounded border border-emerald-200 bg-white object-contain p-0.5 ml-3"
@@ -1839,7 +1840,7 @@ export function StudentPortal({
                 </div>
                 <div className="lg:col-span-5 h-44 lg:h-full bg-sky-50/50">
                   <img
-                    src="/src/assets/images/tka_exam_3d_1796195366523.jpg"
+                    src={resolveAssetUrl('/src/assets/images/tka_exam_3d_1796195366523.jpg')}
                     alt="Ilustrasi ujian TKA digital PAKET SINAU"
                     referrerPolicy="no-referrer"
                     className="w-full h-full object-cover"

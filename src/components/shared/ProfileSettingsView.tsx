@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Lock, Save, Upload } from 'lucide-react';
 import { apiRequest } from '../../lib/api';
+import { resolveAssetUrl } from '../../lib/assetUrl';
+import { normalizeStoredFileRef } from '../../utils/questionBank';
 import type { AuthUser } from '../../types/domain';
 
 export function ProfileSettingsView({
@@ -38,12 +40,13 @@ export function ProfileSettingsView({
     if (!file) return;
     const formData = new FormData();
     formData.append('file', file);
+    formData.append('folder', 'avatars');
     try {
       const uploaded = await apiRequest<{ storagePath: string; publicUrl: string }>('/api/files/upload', {
         method: 'POST',
         body: formData,
       });
-      setAvatarStoragePath(uploaded.storagePath);
+      setAvatarStoragePath(normalizeStoredFileRef(uploaded.storagePath));
       setAvatarPreview(uploaded.publicUrl);
       onToast('success', 'Foto profil siap disimpan.');
     } catch (err) {
@@ -111,7 +114,7 @@ export function ProfileSettingsView({
           <div className="flex items-center gap-4">
             <div className="w-16 h-16 rounded-2xl border border-slate-200 bg-blue-50 flex items-center justify-center overflow-hidden shrink-0">
               {avatarPreview ? (
-                <img src={avatarPreview} alt="Foto profil" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
+                <img src={resolveAssetUrl(avatarPreview)} alt="Foto profil" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
               ) : (
                 <span className="font-display text-xl font-bold text-blue-700">
                   {user.fullName.charAt(0).toUpperCase()}

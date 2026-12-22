@@ -276,7 +276,6 @@ export function TeacherPortal({
           fullName: editFullName,
           nisn: editNisn,
           classId: editClassId || null,
-          resetPassword: editResetPass || undefined,
         }),
       });
       setEditingStudent(null);
@@ -545,13 +544,19 @@ export function TeacherPortal({
                     <option key={c.id} value={c.id}>{c.name}</option>
                   ))}
                 </select>
-                <input
-                  type="password"
-                  value={editResetPass}
-                  onChange={(e) => setEditResetPass(e.target.value)}
-                  placeholder="Reset password (opsional)"
-                  className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
-                />
+                <div className="space-y-1">
+                  <input
+                    type="password"
+                    disabled
+                    value=""
+                    placeholder="Reset password belum aktif (butuh Edge Function)"
+                    aria-label="Reset password belum aktif"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-100 px-3 py-2 text-xs text-slate-500 cursor-not-allowed"
+                  />
+                  <p className="text-[11px] text-amber-700">
+                    Reset password siswa belum aktif tanpa Edge Function admin-reset-password.
+                  </p>
+                </div>
               </div>
               <div className="flex gap-2">
                 <button type="submit" className="px-4 py-2 rounded-xl bg-blue-700 text-white text-xs font-semibold">

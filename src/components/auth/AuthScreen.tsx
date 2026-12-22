@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { BookOpen, ExternalLink, Eye, EyeOff, Gift, GraduationCap, KeyRound, ShieldCheck, UserPlus } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { apiRequest, setAuthToken } from '../../lib/api';
+import { resolveAssetUrl } from '../../lib/assetUrl';
 import type { AuthUser, PublicSchoolOption } from '../../types/domain';
 import { ThemeMenu } from '../ui/ThemeMenu';
 
@@ -183,7 +184,7 @@ export function AuthScreen({
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-6">
           <div className="flex items-center gap-3 whitespace-nowrap shrink-0">
             <img
-              src="/assets/aistudio/Logo_Pendidikan__Paket_Sinau__Elegan_30a82c1f.png"
+              src={resolveAssetUrl('/assets/aistudio/Logo_Pendidikan__Paket_Sinau__Elegan_30a82c1f.png')}
               alt="Logo PAKET SINAU"
               referrerPolicy="no-referrer"
               className="h-11 sm:h-12 w-auto aspect-[3/2] rounded-xl object-contain bg-white border border-slate-200/70 px-1 py-0.5 shadow-xs shrink-0"
@@ -245,7 +246,7 @@ export function AuthScreen({
 
           <div className="relative flex-1 min-h-56 sm:min-h-72 bg-sky-50/70 border-t border-white/80">
             <img
-              src="/src/assets/images/hero_welcome_3d_1796195365738.jpg"
+              src={resolveAssetUrl('/src/assets/images/hero_welcome_3d_1796195365738.jpg')}
               alt="Siswa SD belajar bersama PAKET SINAU"
               referrerPolicy="no-referrer"
               className="w-full h-full object-cover"

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Check } from 'lucide-react';
 import { SUBJECT_META, type AnswerPayload, type Question } from '../../types/domain';
+import { resolveAssetUrl } from '../../lib/assetUrl';
 import { computeSupportingChartScale } from '../../utils/chartScale';
 import { RichTextBlock } from './RichTextBlock';
 
@@ -74,7 +75,7 @@ export function QuestionRenderer({
       {question.imageUrl && (
         <div className="rounded-xl border border-slate-200 bg-white p-3">
           <img
-            src={question.imageUrl}
+            src={resolveAssetUrl(question.imageUrl)}
             alt={`Ilustrasi soal ${indexNumber}`}
             referrerPolicy="no-referrer"
             className="max-h-72 mx-auto rounded-lg object-contain"
@@ -206,7 +207,7 @@ export function QuestionRenderer({
                     {opt.imageUrl && (
                       <div className="rounded-lg border border-slate-200/80 bg-white p-1.5 inline-block max-w-full">
                         <img
-                          src={opt.imageUrl}
+                          src={resolveAssetUrl(opt.imageUrl)}
                           alt={`Pilihan ${opt.optionKey}${opt.optionText ? `: ${opt.optionText}` : ''}`}
                           referrerPolicy="no-referrer"
                           className="max-h-40 w-auto max-w-full rounded object-contain"
@@ -255,7 +256,7 @@ export function QuestionRenderer({
                     {opt.imageUrl && (
                       <div className="rounded-lg border border-slate-200/80 bg-white p-1.5 inline-block max-w-full">
                         <img
-                          src={opt.imageUrl}
+                          src={resolveAssetUrl(opt.imageUrl)}
                           alt={`Pilihan ${opt.optionKey}${opt.optionText ? `: ${opt.optionText}` : ''}`}
                           referrerPolicy="no-referrer"
                           className="max-h-40 w-auto max-w-full rounded object-contain"
@@ -287,7 +288,7 @@ export function QuestionRenderer({
                   {item.imageUrl && (
                     <div className="rounded-lg border border-slate-200/80 bg-white p-1.5 inline-block max-w-full">
                       <img
-                        src={item.imageUrl}
+                        src={resolveAssetUrl(item.imageUrl)}
                         alt={`Ilustrasi pernyataan ${idx + 1}: ${item.itemText}`}
                         referrerPolicy="no-referrer"
                         className="max-h-36 w-auto max-w-full rounded object-contain"

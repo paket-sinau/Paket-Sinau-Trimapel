@@ -36,14 +36,43 @@ export interface QuestionPayloadInput {
 }
 
 /**
- * Normalizes a stored file reference so signed streaming URLs returned by the server
- * (`/api/files/view/<storagePath>?exp=...&sig=...`) are safely unwrapped back to the
- * underlying storage filename before being persisted to SQLite.
+ * Normalizes a stored file reference so signed streaming URLs returned by the legacy
+ * backend (`/api/files/view/<storagePath>?exp=...&sig=...`) or Supabase Storage
+ * signed URLs (`/storage/v1/object/sign/paket-sinau-materi/<storagePath>?token=...`)
+ * are safely unwrapped back to the underlying storagePath before persistence.
  */
 export function normalizeStoredFileRef(raw: string | null | undefined): string | null {
   if (!raw) return null;
   const trimmed = raw.trim();
   if (!trimmed) return null;
+
+  const psPrefix = 'ps-storage://paket-sinau-materi/';
+  if (trimmed.startsWith(psPrefix)) {
+    return trimmed.slice(psPrefix.length).split('?')[0]?.split('#')[0] || null;
+  }
+  if (trimmed.startsWith('ps-storage://')) {
+    return trimmed.slice('ps-storage://'.length).split('?')[0]?.split('#')[0] || null;
+  }
+
+  const supabasePrefixes = [
+    '/storage/v1/object/sign/paket-sinau-materi/',
+    '/storage/v1/object/authenticated/paket-sinau-materi/',
+    '/storage/v1/object/public/paket-sinau-materi/',
+  ];
+  for (const prefix of supabasePrefixes) {
+    const idx = trimmed.indexOf(prefix);
+    if (idx !== -1 && (trimmed.startsWith(prefix) || /^https?:\/\//i.test(trimmed))) {
+      const afterPrefix = trimmed.slice(idx + prefix.length);
+      const pathPart = afterPrefix.split('?')[0]?.split('#')[0] ?? '';
+      if (pathPart) {
+        try {
+          return decodeURIComponent(pathPart);
+        } catch {
+          return pathPart;
+        }
+      }
+    }
+  }
 
   const signedPrefix = '/api/files/view/';
   const viewIdx = trimmed.indexOf(signedPrefix);

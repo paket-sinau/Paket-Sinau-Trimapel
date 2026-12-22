@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { LogOut, Menu, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
+import { resolveAssetUrl } from '../../lib/assetUrl';
 import type { AuthUser } from '../../types/domain';
 import { ThemeMenu } from '../ui/ThemeMenu';
 
@@ -35,7 +36,7 @@ export function AppShell({
         : 'Peserta Didik';
 
   const currentNav = navItems.find((n) => n.id === activeMenu);
-  const avatarSrc = user.avatarUrl || '/src/assets/images/avatar_student_3d_1796195368009.jpg';
+  const avatarSrc = resolveAssetUrl(user.avatarUrl || '/src/assets/images/avatar_student_3d_1796195368009.jpg');
 
   return (
     <div className="min-h-screen pastel-mesh-canvas flex text-slate-800">
@@ -43,7 +44,7 @@ export function AppShell({
       <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 border-r border-white/80 bg-white/75 backdrop-blur-xl no-print">
         <div className="px-5 py-4 border-b border-slate-200/60 flex flex-col items-center text-center gap-1.5">
           <img
-            src="/assets/aistudio/Logo_Pendidikan__Paket_Sinau__Elegan_30a82c1f.png"
+            src={resolveAssetUrl('/assets/aistudio/Logo_Pendidikan__Paket_Sinau__Elegan_30a82c1f.png')}
             alt="Logo PAKET SINAU"
             referrerPolicy="no-referrer"
             className="w-full max-w-[164px] h-auto aspect-[3/2] rounded-2xl object-contain bg-white border border-slate-200/70 p-1 shadow-xs"
@@ -130,7 +131,7 @@ export function AppShell({
               <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
                   <img
-                    src="/assets/aistudio/Logo_Pendidikan__Paket_Sinau__Elegan_30a82c1f.png"
+                    src={resolveAssetUrl('/assets/aistudio/Logo_Pendidikan__Paket_Sinau__Elegan_30a82c1f.png')}
                     alt="Logo PAKET SINAU"
                     className="h-11 w-auto aspect-[3/2] rounded-xl object-contain bg-white border border-slate-200/70 p-0.5 shadow-xs shrink-0"
                   />

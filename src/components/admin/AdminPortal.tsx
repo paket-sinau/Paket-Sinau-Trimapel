@@ -32,6 +32,7 @@ import {
   X,
 } from 'lucide-react';
 import { apiRequest, downloadCsvFile } from '../../lib/api';
+import { resolveAssetUrl } from '../../lib/assetUrl';
 import { parseTimestampMs } from '../../utils/date';
 import { toYoutubeWatchUrl } from '../../utils/youtube';
 import {
@@ -405,10 +406,6 @@ export function AdminPortal({
       onToast('error', 'Nama lengkap guru wajib diisi.');
       return;
     }
-    if (editTeacherPassword && editTeacherPassword.length < 6) {
-      onToast('error', 'Password baru guru minimal 6 karakter.');
-      return;
-    }
     setSavingTeacherEdit(true);
     try {
       await apiRequest(`/api/admin/teachers/${editingTeacher.id}`, {
@@ -417,17 +414,11 @@ export function AdminPortal({
           fullName: editTeacherName.trim(),
           email: editTeacherEmail.trim() || null,
           schoolId: editTeacherSchoolId || undefined,
-          resetPassword: editTeacherPassword || undefined,
         }),
       });
       setEditingTeacher(null);
       setEditTeacherPassword('');
-      onToast(
-        'success',
-        editTeacherPassword
-          ? `Data & password guru "${editTeacherName.trim()}" berhasil diperbarui.`
-          : `Data guru "${editTeacherName.trim()}" berhasil diperbarui.`
-      );
+      onToast('success', `Data guru "${editTeacherName.trim()}" berhasil diperbarui.`);
       void refreshData();
     } catch (err) {
       onToast('error', (err as Error).message);
@@ -471,10 +462,6 @@ export function AdminPortal({
       onToast('error', 'Nama lengkap peserta didik wajib diisi.');
       return;
     }
-    if (editStudentPassword && editStudentPassword.length < 6) {
-      onToast('error', 'Password baru peserta didik minimal 6 karakter.');
-      return;
-    }
     setSavingStudentEdit(true);
     try {
       await apiRequest(`/api/admin/students/${editingStudent.id}`, {
@@ -484,17 +471,11 @@ export function AdminPortal({
           nisn: editStudentNisn.trim() || null,
           schoolId: editStudentSchoolId || undefined,
           classId: editStudentClassId || null,
-          resetPassword: editStudentPassword || undefined,
         }),
       });
       setEditingStudent(null);
       setEditStudentPassword('');
-      onToast(
-        'success',
-        editStudentPassword
-          ? `Data & password peserta didik "${editStudentName.trim()}" berhasil diperbarui.`
-          : `Data peserta didik "${editStudentName.trim()}" berhasil diperbarui.`
-      );
+      onToast('success', `Data peserta didik "${editStudentName.trim()}" berhasil diperbarui.`);
       void refreshData();
     } catch (err) {
       onToast('error', (err as Error).message);
@@ -1400,7 +1381,7 @@ export function AdminPortal({
               <div className="space-y-2 max-h-64 overflow-y-auto">
                 {materialsData.files.map((f) => (
                   <div key={f.id} className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 px-3 py-2 text-xs">
-                    <a href={f.publicUrl} target="_blank" rel="noreferrer" className="font-semibold text-blue-700 truncate hover:underline">
+                    <a href={resolveAssetUrl(f.publicUrl)} target="_blank" rel="noreferrer" className="font-semibold text-blue-700 truncate hover:underline">
                       {f.fileName}
                     </a>
                     <button
@@ -2331,28 +2312,20 @@ export function AdminPortal({
               </div>
 
               <div>
-                <label htmlFor="edit-teacher-password" className="block text-xs font-semibold text-slate-700 mb-1">
-                  Reset Password Baru (Opsional)
+                <label htmlFor="edit-teacher-password" className="block text-xs font-semibold text-slate-500 mb-1">
+                  Reset Password Akun Lain (Belum Aktif)
                 </label>
-                <div className="relative">
-                  <input
-                    id="edit-teacher-password"
-                    type={showEditTeacherPass ? 'text' : 'password'}
-                    minLength={6}
-                    value={editTeacherPassword}
-                    onChange={(e) => setEditTeacherPassword(e.target.value)}
-                    placeholder="Kosongkan jika tidak diubah (min. 6 karakter)"
-                    className="w-full rounded-xl border border-slate-300 pl-3 pr-10 py-2 text-sm"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowEditTeacherPass((v) => !v)}
-                    aria-label={showEditTeacherPass ? 'Sembunyikan password' : 'Lihat password'}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
-                  >
-                    {showEditTeacherPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
+                <input
+                  id="edit-teacher-password"
+                  type="password"
+                  disabled
+                  value=""
+                  placeholder="Memerlukan Edge Function admin-reset-password"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-100 px-3 py-2 text-xs text-slate-500 cursor-not-allowed"
+                />
+                <p className="text-[11px] text-amber-700 mt-1">
+                  Reset password akun lain belum aktif pada mode frontend statis sampai Edge Function admin-reset-password dipasang.
+                </p>
               </div>
             </div>
 
@@ -2478,28 +2451,20 @@ export function AdminPortal({
               </div>
 
               <div>
-                <label htmlFor="edit-student-password" className="block text-xs font-semibold text-slate-700 mb-1">
-                  Reset Password Baru (Opsional)
+                <label htmlFor="edit-student-password" className="block text-xs font-semibold text-slate-500 mb-1">
+                  Reset Password Akun Lain (Belum Aktif)
                 </label>
-                <div className="relative">
-                  <input
-                    id="edit-student-password"
-                    type={showEditStudentPass ? 'text' : 'password'}
-                    minLength={6}
-                    value={editStudentPassword}
-                    onChange={(e) => setEditStudentPassword(e.target.value)}
-                    placeholder="Kosongkan jika tidak diubah (min. 6 karakter)"
-                    className="w-full rounded-xl border border-slate-300 pl-3 pr-10 py-2 text-sm"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowEditStudentPass((v) => !v)}
-                    aria-label={showEditStudentPass ? 'Sembunyikan password' : 'Lihat password'}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
-                  >
-                    {showEditStudentPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
+                <input
+                  id="edit-student-password"
+                  type="password"
+                  disabled
+                  value=""
+                  placeholder="Memerlukan Edge Function admin-reset-password"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-100 px-3 py-2 text-xs text-slate-500 cursor-not-allowed"
+                />
+                <p className="text-[11px] text-amber-700 mt-1">
+                  Reset password akun lain belum aktif pada mode frontend statis sampai Edge Function admin-reset-password dipasang.
+                </p>
               </div>
             </div>
 

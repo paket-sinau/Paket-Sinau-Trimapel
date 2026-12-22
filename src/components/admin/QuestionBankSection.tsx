@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ImagePlus, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import { apiRequest } from '../../lib/api';
+import { resolveAssetUrl } from '../../lib/assetUrl';
 import { normalizeStoredFileRef } from '../../utils/questionBank';
 import {
   SUBJECT_KEYS,
@@ -172,12 +173,13 @@ export function QuestionBankSection({
     setUploadingTarget('question');
     const fd = new FormData();
     fd.append('file', file);
+    fd.append('folder', 'questions');
     try {
       const res = await apiRequest<{ storagePath: string; publicUrl: string | null }>('/api/files/upload', {
         method: 'POST',
         body: fd,
       });
-      setQImageStoragePath(res.storagePath);
+      setQImageStoragePath(normalizeStoredFileRef(res.storagePath));
       setQImagePreviewUrl(res.publicUrl || res.storagePath);
       onToast('success', 'Gambar pendukung soal siap dilampirkan.');
     } catch (err) {
@@ -195,6 +197,7 @@ export function QuestionBankSection({
     setUploadingTarget(`option-${optionKey}`);
     const fd = new FormData();
     fd.append('file', file);
+    fd.append('folder', 'questions');
     try {
       const res = await apiRequest<{ storagePath: string; publicUrl: string | null }>('/api/files/upload', {
         method: 'POST',
@@ -205,7 +208,7 @@ export function QuestionBankSection({
           i === idx
             ? {
                 ...opt,
-                imageStoragePath: res.storagePath,
+                imageStoragePath: normalizeStoredFileRef(res.storagePath),
                 imagePreviewUrl: res.publicUrl || res.storagePath,
               }
             : opt
@@ -226,6 +229,7 @@ export function QuestionBankSection({
     setUploadingTarget(`category-${idx}`);
     const fd = new FormData();
     fd.append('file', file);
+    fd.append('folder', 'questions');
     try {
       const res = await apiRequest<{ storagePath: string; publicUrl: string | null }>('/api/files/upload', {
         method: 'POST',
@@ -236,7 +240,7 @@ export function QuestionBankSection({
           i === idx
             ? {
                 ...item,
-                imageStoragePath: res.storagePath,
+                imageStoragePath: normalizeStoredFileRef(res.storagePath),
                 imagePreviewUrl: res.publicUrl || res.storagePath,
               }
             : item
@@ -487,7 +491,7 @@ export function QuestionBankSection({
           <div className="rounded-2xl border border-sky-200 bg-sky-50/60 p-3 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <img
-                src={qImagePreviewUrl}
+                src={resolveAssetUrl(qImagePreviewUrl)}
                 alt="Pratinjau gambar pendukung soal"
                 referrerPolicy="no-referrer"
                 className="h-16 w-24 rounded-lg border border-slate-200 bg-white object-contain p-1"
@@ -617,7 +621,7 @@ export function QuestionBankSection({
                   <div className="pl-9 flex flex-wrap items-center justify-between gap-2 pt-1">
                     <div className="flex items-center gap-2.5">
                       <img
-                        src={opt.imagePreviewUrl}
+                        src={resolveAssetUrl(opt.imagePreviewUrl)}
                         alt={`Pratinjau gambar pilihan ${opt.optionKey}`}
                         referrerPolicy="no-referrer"
                         className="h-16 w-24 rounded-lg border border-slate-200 bg-white object-contain p-1"
@@ -712,7 +716,7 @@ export function QuestionBankSection({
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                     <div className="flex items-center gap-2.5">
                       <img
-                        src={ci.imagePreviewUrl}
+                        src={resolveAssetUrl(ci.imagePreviewUrl)}
                         alt={`Pratinjau gambar pernyataan ${idx + 1}`}
                         referrerPolicy="no-referrer"
                         className="h-14 w-20 rounded-lg border border-slate-200 bg-white object-contain p-1"
@@ -892,7 +896,7 @@ export function QuestionBankSection({
 
                   {q.imageUrl && (
                     <img
-                      src={q.imageUrl}
+                      src={resolveAssetUrl(q.imageUrl)}
                       alt="Ilustrasi soal"
                       referrerPolicy="no-referrer"
                       className="max-h-24 rounded-lg border border-slate-200 bg-white object-contain p-1"
@@ -914,7 +918,7 @@ export function QuestionBankSection({
                           {opt.optionText && <span className="max-w-xs truncate">{opt.optionText}</span>}
                           {opt.imageUrl && (
                             <img
-                              src={opt.imageUrl}
+                              src={resolveAssetUrl(opt.imageUrl)}
                               alt={`Gambar pilihan ${opt.optionKey}`}
                               referrerPolicy="no-referrer"
                               className="h-9 w-12 rounded border border-slate-200 bg-white object-contain"

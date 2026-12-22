@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { ThemeProvider } from './contexts/ThemeContext';
-import { apiRequest, setAuthToken } from './lib/api';
+import { apiRequest, restoreSessionUser, setAuthToken, signOutSession } from './lib/api';
+import { resolveAssetUrl } from './lib/assetUrl';
+import { getSupabaseBrowserConfig } from './lib/supabase';
 import type { AuthUser, BadgeItem } from './types/domain';
 import { AuthScreen } from './components/auth/AuthScreen';
 import { StudentPortal } from './components/student/StudentPortal';
@@ -39,29 +41,43 @@ export default function App() {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
+  const supabaseConfig = getSupabaseBrowserConfig();
+
   const loadBootstrapStatus = useCallback(async () => {
     setBootLoading(true);
     setBootError(null);
+    if (!supabaseConfig.configured) {
+      setBootLoading(false);
+      return;
+    }
     try {
-      const status = await apiRequest<BootstrapStatusResponse>('/api/auth/bootstrap-status');
+      const [status, restoredUser] = await Promise.all([
+        apiRequest<BootstrapStatusResponse>('/api/auth/bootstrap-status'),
+        restoreSessionUser(),
+      ]);
       setNeedsAdminSetup(status.needsAdminSetup);
+      if (restoredUser) {
+        setUser(restoredUser);
+      }
     } catch (err) {
       setBootError((err as Error).message || 'Gagal terhubung ke server PAKET SINAU.');
     } finally {
       setBootLoading(false);
     }
-  }, []);
+  }, [supabaseConfig.configured]);
 
   useEffect(() => {
     void loadBootstrapStatus();
   }, [loadBootstrapStatus]);
 
   const handleLogout = useCallback(() => {
-    setAuthToken(null);
-    setUser(null);
-    setCelebrationBadges([]);
-    void loadBootstrapStatus();
-    pushToast('success', 'Anda telah keluar dari sesi belajar.');
+    void signOutSession().finally(() => {
+      setAuthToken(null);
+      setUser(null);
+      setCelebrationBadges([]);
+      void loadBootstrapStatus();
+      pushToast('success', 'Anda telah keluar dari sesi belajar.');
+    });
   }, [loadBootstrapStatus, pushToast]);
 
   const handleNewBadges = useCallback((badges: BadgeItem[]) => {
@@ -90,13 +106,41 @@ export default function App() {
                 className="glass-surface rounded-3xl p-8 max-w-sm w-full text-center space-y-3"
               >
                 <img
-                  src="/assets/aistudio/Logo_Pendidikan__Paket_Sinau__Elegan_30a82c1f.png"
+                  src={resolveAssetUrl('/assets/aistudio/Logo_Pendidikan__Paket_Sinau__Elegan_30a82c1f.png')}
                   alt="Logo PAKET SINAU"
                   className="w-44 sm:w-52 h-auto aspect-[3/2] rounded-2xl object-contain bg-white border border-slate-200/70 p-2 mx-auto shadow-sm"
                 />
                 <h1 className="font-display text-lg font-bold text-slate-900">PAKET SINAU</h1>
                 <p className="text-sm text-slate-600">Menyiapkan ruang belajar PAKET SINAU...</p>
               </motion.div>
+            </motion.div>
+          ) : !supabaseConfig.configured ? (
+            <motion.div
+              key="boot-config-missing"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="min-h-screen pastel-mesh-canvas flex items-center justify-center p-6"
+            >
+              <div className="glass-surface rounded-3xl p-8 max-w-lg w-full text-center space-y-4">
+                <img
+                  src={resolveAssetUrl('/assets/aistudio/Logo_Pendidikan__Paket_Sinau__Elegan_30a82c1f.png')}
+                  alt="Logo PAKET SINAU"
+                  className="w-36 h-auto aspect-[3/2] rounded-2xl object-contain bg-white border border-slate-200/70 p-2 mx-auto shadow-sm"
+                />
+                <h1 className="font-display text-xl font-bold text-slate-900">Konfigurasi Supabase Belum Lengkap</h1>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  Aplikasi memerlukan dua variabel lingkungan publik berikut sebelum dapat terhubung ke Supabase:
+                </p>
+                <div className="rounded-2xl bg-slate-900/5 border border-slate-200 px-4 py-3 text-left font-mono text-xs text-slate-800 space-y-1">
+                  {supabaseConfig.missingVars.map((name) => (
+                    <div key={name}>• {name}</div>
+                  ))}
+                </div>
+                <p className="text-xs text-slate-500">
+                  Tambahkan nilai publik tersebut pada file <code className="font-mono">.env</code> lokal atau GitHub Actions Variables, lalu muat ulang halaman.
+                </p>
+              </div>
             </motion.div>
           ) : bootError ? (
             <motion.div
