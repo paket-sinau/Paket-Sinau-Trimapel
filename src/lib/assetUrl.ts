@@ -1,7 +1,6 @@
 /**
  * Resolves static asset paths (`/assets/...` and `/src/assets/...`) against Vite's
- * configured base path so they work both at root (`./`) and on GitHub Pages
- * subpaths such as `/Paket-Sinau-Trimapel/`.
+ * configured base path so they work cleanly on root domain (`/`) and relative base (`./`).
  *
  * External URLs (`http://`, `https://`, `data:`, `blob:`, protocol-relative `//`)
  * are returned unchanged.
@@ -25,7 +24,7 @@ export function resolveAssetUrl(
   if (trimmed.startsWith('/assets/') || trimmed.startsWith('/src/assets/')) {
     const rawBase =
       baseOverride ??
-      ((import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? './');
+      ((import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/');
     const normalizedBase = normalizeBasePath(rawBase);
     return `${normalizedBase}${trimmed.slice(1)}`;
   }

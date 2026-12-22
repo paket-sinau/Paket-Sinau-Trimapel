@@ -51,24 +51,28 @@ test('parseApiTarget strips /api prefix and parses query object', () => {
   });
 });
 
-test('resolveAssetUrl works on relative base and GitHub Pages subpath', () => {
+test('resolveAssetUrl works on root domain (/) and relative base (./)', () => {
+  assert.equal(
+    resolveAssetUrl('/assets/tka_2026/mtk/q1.png', '/'),
+    '/assets/tka_2026/mtk/q1.png'
+  );
+  assert.equal(
+    resolveAssetUrl('/src/assets/images/hero_welcome_3d_1796195365738.jpg', '/'),
+    '/src/assets/images/hero_welcome_3d_1796195365738.jpg'
+  );
   assert.equal(
     resolveAssetUrl('/assets/tka_2026/mtk/q1.png', './'),
     './assets/tka_2026/mtk/q1.png'
   );
   assert.equal(
-    resolveAssetUrl('/assets/tka_2026/mtk/q1.png', '/Paket-Sinau-Trimapel/'),
-    '/Paket-Sinau-Trimapel/assets/tka_2026/mtk/q1.png'
+    resolveAssetUrl('/assets/tka_2026/mtk/q1.png', '/subpath/'),
+    '/subpath/assets/tka_2026/mtk/q1.png'
   );
   assert.equal(
-    resolveAssetUrl('/src/assets/images/hero_welcome_3d_1796195365738.jpg', '/Paket-Sinau-Trimapel/'),
-    '/Paket-Sinau-Trimapel/src/assets/images/hero_welcome_3d_1796195365738.jpg'
-  );
-  assert.equal(
-    resolveAssetUrl('https://example.com/file.png', '/Paket-Sinau-Trimapel/'),
+    resolveAssetUrl('https://example.com/file.png', '/'),
     'https://example.com/file.png'
   );
-  assert.equal(resolveAssetUrl(null, '/Paket-Sinau-Trimapel/'), '');
+  assert.equal(resolveAssetUrl(null, '/'), '');
 });
 
 test('normalizeStoredFileRef unwraps Supabase signed URLs back to storagePath', () => {
