@@ -124,7 +124,7 @@ export function ProfileSettingsView({
             <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
               <Upload className="w-4 h-4" />
               <span>Unggah Foto</span>
-              <input type="file" accept="image/*" onChange={handleAvatarUpload} className="sr-only" />
+              <input type="file" accept="image/png,image/jpeg,image/webp" onChange={handleAvatarUpload} className="sr-only" />
             </label>
           </div>
 

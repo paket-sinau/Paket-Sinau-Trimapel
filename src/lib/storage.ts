@@ -1,9 +1,13 @@
-import { ApiError, parseRpcError } from './apiError';
+import { ApiError } from './apiError';
 import { PRIVATE_STORAGE_BUCKET, requireSupabaseBrowserClient } from './supabase';
 import { normalizeStoredFileRef } from '../utils/questionBank';
+import {
+  buildPrivateStoragePath,
+  formatFriendlyUploadError,
+  resolveUploadContentType,
+  validateUploadFile,
+} from './storagePath';
 
-const ALLOWED_EXTENSIONS = new Set(['.pdf', '.doc', '.docx', '.txt', '.png', '.jpg', '.jpeg', '.webp']);
-const MAX_FILE_SIZE_BYTES = 15 * 1024 * 1024;
 const DEFAULT_SIGNED_URL_TTL_SECONDS = 3600;
 const DISPLAY_URL_KEYS = new Set(['publicUrl', 'imageUrl', 'avatarUrl', 'illustrationUrl']);
 
@@ -14,27 +18,11 @@ interface CachedSignedUrl {
 
 const signedUrlCache = new Map<string, CachedSignedUrl>();
 
-function getFileExtension(fileName: string): string {
-  const dotIdx = fileName.lastIndexOf('.');
-  if (dotIdx === -1) return '';
-  return fileName.slice(dotIdx).toLowerCase();
-}
-
 function generateClientUuid(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     return crypto.randomUUID();
   }
   return `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-}
-
-function sanitizeStoragePathPrefix(raw: string): string {
-  return (
-    raw
-      .split('/')
-      .map((seg) => seg.toLowerCase().replace(/[^a-z0-9._-]/g, '-').slice(0, 64))
-      .filter((seg) => seg && seg !== '.' && seg !== '..')
-      .join('/') || 'uploads'
-  );
 }
 
 /**
@@ -85,7 +73,7 @@ export async function createSignedDisplayUrl(
     .createSignedUrl(cleanPath, ttlSeconds);
 
   if (error || !data?.signedUrl) {
-    throw parseRpcError(error, 'Gagal membuat tautan berkas sementara.');
+    throw new ApiError('Gagal membuat tautan tampilan berkas sementara.', 500, 'SIGNED_URL_FAILED');
   }
 
   signedUrlCache.set(cleanPath, {
@@ -112,16 +100,11 @@ export async function uploadPrivateFile(params: {
   folder?: string;
 }): Promise<UploadedFileResult> {
   const { file, chapterId = null, materialId = null, folder } = params;
-  const ext = getFileExtension(file.name);
-  if (!ALLOWED_EXTENSIONS.has(ext)) {
-    throw new ApiError(
-      'Format file tidak didukung. Gunakan PDF, DOC, DOCX, TXT, PNG, JPG, atau WEBP.',
-      400
-    );
-  }
-  if (file.size > MAX_FILE_SIZE_BYTES) {
-    throw new ApiError('Ukuran berkas melebihi batas maksimal 15 MB.', 400);
-  }
+  validateUploadFile({
+    fileName: file.name,
+    sizeBytes: file.size,
+    folder,
+  });
 
   const supabase = requireSupabaseBrowserClient();
   const { data: sessionData } = await supabase.auth.getSession();
@@ -130,9 +113,14 @@ export async function uploadPrivateFile(params: {
     throw new ApiError('Sesi Anda telah berakhir. Silakan masuk kembali.', 401, 'UNAUTHORIZED');
   }
 
-  const safeFolder = sanitizeStoragePathPrefix(folder || (chapterId ? `materials/${chapterId}` : 'uploads'));
-  const storagePath = `${safeFolder}/${uid}/${generateClientUuid()}${ext}`;
-  const contentType = file.type || 'application/octet-stream';
+  const storagePath = buildPrivateStoragePath({
+    uid,
+    fileName: file.name,
+    uuid: generateClientUuid(),
+    folder,
+    chapterId,
+  });
+  const contentType = resolveUploadContentType(file.name, file.type);
 
   const { error: uploadError } = await supabase.storage
     .from(PRIVATE_STORAGE_BUCKET)
@@ -143,7 +131,7 @@ export async function uploadPrivateFile(params: {
     });
 
   if (uploadError) {
-    throw parseRpcError(uploadError, 'Gagal mengunggah berkas ke penyimpanan.');
+    throw formatFriendlyUploadError(uploadError, { folder, chapterId });
   }
 
   let fileRecordId: string | null = null;
@@ -162,7 +150,7 @@ export async function uploadPrivateFile(params: {
     if (rpcError) {
       // Best-effort cleanup so orphaned objects are not left in the bucket
       await supabase.storage.from(PRIVATE_STORAGE_BUCKET).remove([storagePath]).catch(() => undefined);
-      throw parseRpcError(rpcError, 'Gagal mencatat berkas materi pada bab yang dipilih.');
+      throw formatFriendlyUploadError(rpcError, { folder, chapterId });
     }
 
     if (registered && typeof registered === 'object' && 'id' in registered) {
