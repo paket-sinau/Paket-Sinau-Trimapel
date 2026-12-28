@@ -31,10 +31,11 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { apiRequest, downloadCsvFile } from '../../lib/api';
+import { apiRequest, downloadCsvFile, resetManagedUserPassword } from '../../lib/api';
 import { resolveAssetUrl } from '../../lib/assetUrl';
 import { parseTimestampMs } from '../../utils/date';
 import { toYoutubeWatchUrl } from '../../utils/youtube';
+import { validateUsername } from '../../utils/username';
 import {
   SUBJECT_KEYS,
   SUBJECT_META,
@@ -207,7 +208,9 @@ export function AdminPortal({
   const [editTeacherEmail, setEditTeacherEmail] = useState('');
   const [editTeacherSchoolId, setEditTeacherSchoolId] = useState('');
   const [editTeacherPassword, setEditTeacherPassword] = useState('');
+  const [editTeacherConfirmPassword, setEditTeacherConfirmPassword] = useState('');
   const [showEditTeacherPass, setShowEditTeacherPass] = useState(false);
+  const [resettingTeacherPass, setResettingTeacherPass] = useState(false);
   const [savingTeacherEdit, setSavingTeacherEdit] = useState(false);
 
   // Forms: Student
@@ -223,7 +226,9 @@ export function AdminPortal({
   const [editStudentSchoolId, setEditStudentSchoolId] = useState('');
   const [editStudentClassId, setEditStudentClassId] = useState('');
   const [editStudentPassword, setEditStudentPassword] = useState('');
+  const [editStudentConfirmPassword, setEditStudentConfirmPassword] = useState('');
   const [showEditStudentPass, setShowEditStudentPass] = useState(false);
+  const [resettingStudentPass, setResettingStudentPass] = useState(false);
   const [savingStudentEdit, setSavingStudentEdit] = useState(false);
 
   // Forms: Class
@@ -374,10 +379,21 @@ export function AdminPortal({
 
   const handleCreateTeacher = async (e: React.FormEvent) => {
     e.preventDefault();
+    const usernameCheck = validateUsername(tUsername);
+    if (!usernameCheck.valid) {
+      onToast('error', usernameCheck.error || 'Username guru tidak valid.');
+      return;
+    }
     try {
       await apiRequest('/api/admin/teachers', {
         method: 'POST',
-        body: JSON.stringify({ fullName: tFullName, username: tUsername, email: tEmail || undefined, password: tPassword, schoolId: tSchoolId }),
+        body: JSON.stringify({
+          fullName: tFullName,
+          username: usernameCheck.username,
+          email: tEmail || undefined,
+          password: tPassword,
+          schoolId: tSchoolId,
+        }),
       });
       setTFullName('');
       setTUsername('');
@@ -396,7 +412,34 @@ export function AdminPortal({
     setEditTeacherEmail(teacher.email || '');
     setEditTeacherSchoolId(teacher.schoolId || '');
     setEditTeacherPassword('');
+    setEditTeacherConfirmPassword('');
     setShowEditTeacherPass(false);
+  };
+
+  const handleResetTeacherPassword = async () => {
+    if (!editingTeacher || resettingTeacherPass) return;
+    if (editTeacherPassword.length < 6) {
+      onToast('error', 'Kata sandi baru minimal 6 karakter.');
+      return;
+    }
+    if (editTeacherPassword !== editTeacherConfirmPassword) {
+      onToast('error', 'Konfirmasi kata sandi baru tidak cocok.');
+      return;
+    }
+    setResettingTeacherPass(true);
+    try {
+      const res = await resetManagedUserPassword({
+        targetUserId: editingTeacher.id,
+        newPassword: editTeacherPassword,
+      });
+      setEditTeacherPassword('');
+      setEditTeacherConfirmPassword('');
+      onToast('success', res.message || `Kata sandi guru "${editingTeacher.fullName}" berhasil diperbarui.`);
+    } catch (err) {
+      onToast('error', (err as Error).message);
+    } finally {
+      setResettingTeacherPass(false);
+    }
   };
 
   const handleSaveTeacherEdit = async (e: React.FormEvent) => {
@@ -418,6 +461,7 @@ export function AdminPortal({
       });
       setEditingTeacher(null);
       setEditTeacherPassword('');
+      setEditTeacherConfirmPassword('');
       onToast('success', `Data guru "${editTeacherName.trim()}" berhasil diperbarui.`);
       void refreshData();
     } catch (err) {
@@ -429,10 +473,22 @@ export function AdminPortal({
 
   const handleCreateStudent = async (e: React.FormEvent) => {
     e.preventDefault();
+    const usernameCheck = validateUsername(sUsername);
+    if (!usernameCheck.valid) {
+      onToast('error', usernameCheck.error || 'Username peserta didik tidak valid.');
+      return;
+    }
     try {
       await apiRequest('/api/admin/students', {
         method: 'POST',
-        body: JSON.stringify({ fullName: sFullName, nisn: sNisn, username: sUsername, password: sPassword, schoolId: sSchoolId, classId: sClassId || undefined }),
+        body: JSON.stringify({
+          fullName: sFullName,
+          nisn: sNisn,
+          username: usernameCheck.username,
+          password: sPassword,
+          schoolId: sSchoolId,
+          classId: sClassId || undefined,
+        }),
       });
       setSFullName('');
       setSNisn('');
@@ -452,7 +508,34 @@ export function AdminPortal({
     setEditStudentSchoolId(student.schoolId);
     setEditStudentClassId(student.classId || '');
     setEditStudentPassword('');
+    setEditStudentConfirmPassword('');
     setShowEditStudentPass(false);
+  };
+
+  const handleResetStudentPassword = async () => {
+    if (!editingStudent || resettingStudentPass) return;
+    if (editStudentPassword.length < 6) {
+      onToast('error', 'Kata sandi baru minimal 6 karakter.');
+      return;
+    }
+    if (editStudentPassword !== editStudentConfirmPassword) {
+      onToast('error', 'Konfirmasi kata sandi baru tidak cocok.');
+      return;
+    }
+    setResettingStudentPass(true);
+    try {
+      const res = await resetManagedUserPassword({
+        targetUserId: editingStudent.id,
+        newPassword: editStudentPassword,
+      });
+      setEditStudentPassword('');
+      setEditStudentConfirmPassword('');
+      onToast('success', res.message || `Kata sandi peserta didik "${editingStudent.fullName}" berhasil diperbarui.`);
+    } catch (err) {
+      onToast('error', (err as Error).message);
+    } finally {
+      setResettingStudentPass(false);
+    }
   };
 
   const handleSaveStudentEdit = async (e: React.FormEvent) => {
@@ -475,6 +558,7 @@ export function AdminPortal({
       });
       setEditingStudent(null);
       setEditStudentPassword('');
+      setEditStudentConfirmPassword('');
       onToast('success', `Data peserta didik "${editStudentName.trim()}" berhasil diperbarui.`);
       void refreshData();
     } catch (err) {
@@ -2311,21 +2395,56 @@ export function AdminPortal({
                 </select>
               </div>
 
-              <div>
-                <label htmlFor="edit-teacher-password" className="block text-xs font-semibold text-slate-500 mb-1">
-                  Reset Password Akun Lain (Belum Aktif)
-                </label>
-                <input
-                  id="edit-teacher-password"
-                  type="password"
-                  disabled
-                  value=""
-                  placeholder="Memerlukan Edge Function admin-reset-password"
-                  className="w-full rounded-xl border border-slate-200 bg-slate-100 px-3 py-2 text-xs text-slate-500 cursor-not-allowed"
-                />
-                <p className="text-[11px] text-amber-700 mt-1">
-                  Reset password akun lain belum aktif pada mode frontend statis sampai Edge Function admin-reset-password dipasang.
-                </p>
+              <div className="rounded-2xl border border-amber-200 bg-amber-50/50 p-3.5 space-y-2.5">
+                <div className="flex items-center gap-1.5">
+                  <KeyRound className="w-3.5 h-3.5 text-amber-700" />
+                  <label htmlFor="edit-teacher-password" className="block text-xs font-bold text-slate-800">
+                    Reset Kata Sandi Guru
+                  </label>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div className="relative">
+                    <input
+                      id="edit-teacher-password"
+                      type={showEditTeacherPass ? 'text' : 'password'}
+                      autoComplete="new-password"
+                      value={editTeacherPassword}
+                      onChange={(e) => setEditTeacherPassword(e.target.value)}
+                      placeholder="Sandi baru (min. 6 karakter)"
+                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 pr-9 text-xs"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowEditTeacherPass((prev) => !prev)}
+                      aria-label={showEditTeacherPass ? 'Sembunyikan sandi baru' : 'Lihat sandi baru'}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                    >
+                      {showEditTeacherPass ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    </button>
+                  </div>
+                  <input
+                    id="edit-teacher-confirm-password"
+                    type={showEditTeacherPass ? 'text' : 'password'}
+                    autoComplete="new-password"
+                    value={editTeacherConfirmPassword}
+                    onChange={(e) => setEditTeacherConfirmPassword(e.target.value)}
+                    placeholder="Konfirmasi sandi baru"
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                  />
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-[11px] text-slate-600">
+                    Diproses aman lewat Edge Function <code className="font-mono">admin-reset-password</code>.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => void handleResetTeacherPassword()}
+                    disabled={resettingTeacherPass}
+                    className="px-3.5 py-1.5 rounded-xl bg-amber-600 text-white text-xs font-semibold hover:bg-amber-700 disabled:opacity-60 cursor-pointer"
+                  >
+                    {resettingTeacherPass ? 'Mereset...' : 'Reset Kata Sandi'}
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -2450,21 +2569,56 @@ export function AdminPortal({
                 </div>
               </div>
 
-              <div>
-                <label htmlFor="edit-student-password" className="block text-xs font-semibold text-slate-500 mb-1">
-                  Reset Password Akun Lain (Belum Aktif)
-                </label>
-                <input
-                  id="edit-student-password"
-                  type="password"
-                  disabled
-                  value=""
-                  placeholder="Memerlukan Edge Function admin-reset-password"
-                  className="w-full rounded-xl border border-slate-200 bg-slate-100 px-3 py-2 text-xs text-slate-500 cursor-not-allowed"
-                />
-                <p className="text-[11px] text-amber-700 mt-1">
-                  Reset password akun lain belum aktif pada mode frontend statis sampai Edge Function admin-reset-password dipasang.
-                </p>
+              <div className="rounded-2xl border border-amber-200 bg-amber-50/50 p-3.5 space-y-2.5">
+                <div className="flex items-center gap-1.5">
+                  <KeyRound className="w-3.5 h-3.5 text-amber-700" />
+                  <label htmlFor="edit-student-password" className="block text-xs font-bold text-slate-800">
+                    Reset Kata Sandi Peserta Didik
+                  </label>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div className="relative">
+                    <input
+                      id="edit-student-password"
+                      type={showEditStudentPass ? 'text' : 'password'}
+                      autoComplete="new-password"
+                      value={editStudentPassword}
+                      onChange={(e) => setEditStudentPassword(e.target.value)}
+                      placeholder="Sandi baru (min. 6 karakter)"
+                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 pr-9 text-xs"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowEditStudentPass((prev) => !prev)}
+                      aria-label={showEditStudentPass ? 'Sembunyikan sandi baru' : 'Lihat sandi baru'}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                    >
+                      {showEditStudentPass ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    </button>
+                  </div>
+                  <input
+                    id="edit-student-confirm-password"
+                    type={showEditStudentPass ? 'text' : 'password'}
+                    autoComplete="new-password"
+                    value={editStudentConfirmPassword}
+                    onChange={(e) => setEditStudentConfirmPassword(e.target.value)}
+                    placeholder="Konfirmasi sandi baru"
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                  />
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-[11px] text-slate-600">
+                    Diproses aman lewat Edge Function <code className="font-mono">admin-reset-password</code>.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => void handleResetStudentPassword()}
+                    disabled={resettingStudentPass}
+                    className="px-3.5 py-1.5 rounded-xl bg-amber-600 text-white text-xs font-semibold hover:bg-amber-700 disabled:opacity-60 cursor-pointer"
+                  >
+                    {resettingStudentPass ? 'Mereset...' : 'Reset Kata Sandi'}
+                  </button>
+                </div>
               </div>
             </div>
 

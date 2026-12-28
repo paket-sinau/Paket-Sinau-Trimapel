@@ -1,6 +1,7 @@
 import type { AuthUser } from '../types/domain';
 import { parseStudentCsv } from '../utils/scoring';
 import { normalizeStoredFileRef } from '../utils/questionBank';
+import { validateUsername } from '../utils/username';
 import { ApiError, parseApiTarget, parseRpcError, toSupabaseAuthEmail } from './apiError';
 import { clearSignedUrlCache, hydrateDisplayUrlsInPayload, uploadPrivateFile } from './storage';
 import {
@@ -154,14 +155,25 @@ async function handleRegisterStudent(body: Record<string, unknown>) {
   const classId = typeof body.classId === 'string' && body.classId.trim() ? body.classId.trim() : null;
   const className = typeof body.className === 'string' && body.className.trim() ? body.className.trim() : null;
 
-  const authEmail = toSupabaseAuthEmail(username);
   if (!fullName || !username || !password) {
     throw new ApiError('Nama lengkap, username, dan kata sandi wajib diisi.', 400);
+  }
+  const usernameCheck = validateUsername(username);
+  if (!usernameCheck.valid) {
+    throw new ApiError(usernameCheck.error || 'Username tidak valid.', 400, 'INVALID_USERNAME');
+  }
+  const strictUsername = usernameCheck.username;
+  const strictAuthEmail = toSupabaseAuthEmail(strictUsername);
+  if (!strictAuthEmail.endsWith('@paketsinau.local')) {
+    throw new ApiError('Format identitas login tidak valid.', 400, 'INVALID_USERNAME');
+  }
+  if (password.length < 6) {
+    throw new ApiError('Kata sandi minimal 6 karakter.', 400);
   }
 
   const supabase = requireSupabaseBrowserClient();
   const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
-    email: authEmail,
+    email: strictAuthEmail,
     password,
   });
 
@@ -180,7 +192,7 @@ async function handleRegisterStudent(body: Record<string, unknown>) {
   const { error: rpcError } = await supabase.rpc('ps_register_student', {
     p_payload: {
       fullName,
-      username,
+      username: strictUsername,
       email,
       nisn,
       schoolId,
@@ -208,10 +220,15 @@ async function handleBootstrapAdmin(body: Record<string, unknown>) {
   if (!fullName || !username || password.length < 6) {
     throw new ApiError('Lengkapi nama, username, dan password minimal 6 karakter.', 400);
   }
+  const usernameCheck = validateUsername(username);
+  if (!usernameCheck.valid) {
+    throw new ApiError(usernameCheck.error || 'Username tidak valid.', 400, 'INVALID_USERNAME');
+  }
+  const strictUsername = usernameCheck.username;
 
   const supabase = requireSupabaseBrowserClient();
   const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
-    email: toSupabaseAuthEmail(username),
+    email: toSupabaseAuthEmail(strictUsername),
     password,
   });
 
@@ -230,7 +247,7 @@ async function handleBootstrapAdmin(body: Record<string, unknown>) {
   const { error: rpcError } = await supabase.rpc('ps_bootstrap_admin', {
     p_payload: {
       fullName,
-      username,
+      username: strictUsername,
       email,
     },
   });
@@ -263,6 +280,11 @@ async function handleCreateManagedUser(params: {
   if (!fullName || !username || !password || password.length < 6) {
     throw new ApiError('Nama lengkap, username, dan password (min. 6 karakter) wajib diisi.', 400);
   }
+  const usernameCheck = validateUsername(username);
+  if (!usernameCheck.valid) {
+    throw new ApiError(usernameCheck.error || 'Username tidak valid.', 400, 'INVALID_USERNAME');
+  }
+  const strictUsername = usernameCheck.username;
   if (!params.enforceServerSchool && !params.schoolId) {
     throw new ApiError('Sekolah wajib dipilih.', 400);
   }
@@ -273,7 +295,7 @@ async function handleCreateManagedUser(params: {
   let newUserId: string | null = null;
   try {
     const { data: created, error: signUpError } = await secondary.auth.signUp({
-      email: toSupabaseAuthEmail(username),
+      email: toSupabaseAuthEmail(strictUsername),
       password,
     });
     if (signUpError) {
@@ -292,7 +314,7 @@ async function handleCreateManagedUser(params: {
       userId: newUserId,
       role: params.role,
       fullName,
-      username,
+      username: strictUsername,
       email: params.email?.trim() || null,
       // When called by a teacher, pass null so server forces caller's own school_id
       schoolId: params.enforceServerSchool ? null : (params.schoolId ?? null),
@@ -382,6 +404,105 @@ async function handleChangeOwnPassword(body: Record<string, unknown>) {
   }
 
   return { success: true };
+}
+
+export interface ResetPasswordResponse {
+  success: boolean;
+  message: string;
+  user?: {
+    fullName: string;
+    username: string;
+  };
+}
+
+/**
+ * Invokes the `admin-reset-password` Supabase Edge Function using the caller's
+ * active session JWT. Never sends or requires a service role key in the browser.
+ */
+export async function resetManagedUserPassword(params: {
+  targetUserId: string;
+  newPassword: string;
+}): Promise<ResetPasswordResponse> {
+  const targetUserId = params.targetUserId.trim();
+  const newPassword = params.newPassword;
+
+  if (!targetUserId) {
+    throw new ApiError('Akun pengguna belum dipilih.', 400);
+  }
+  if (!newPassword || newPassword.length < 6) {
+    throw new ApiError('Kata sandi baru minimal 6 karakter.', 400);
+  }
+
+  const supabase = requireSupabaseBrowserClient();
+  const { data: sessionData } = await supabase.auth.getSession();
+  if (!sessionData.session?.access_token) {
+    throw new ApiError('Sesi login Anda telah berakhir. Silakan masuk kembali.', 401, 'UNAUTHORIZED');
+  }
+
+  const { data, error } = await supabase.functions.invoke<ResetPasswordResponse>(
+    'admin-reset-password',
+    {
+      body: { targetUserId, newPassword },
+    }
+  );
+
+  if (error) {
+    let serverMessage: string | null = null;
+    const status =
+      (error as { context?: { status?: number } }).context?.status ?? 500;
+    const ctx = (error as { context?: unknown }).context;
+    if (ctx && typeof (ctx as Response).json === 'function') {
+      try {
+        const parsed = (await (ctx as Response).clone().json()) as {
+          message?: unknown;
+          error?: unknown;
+        };
+        if (typeof parsed.message === 'string' && parsed.message.trim()) {
+          serverMessage = parsed.message.trim();
+        } else if (typeof parsed.error === 'string' && parsed.error.trim()) {
+          serverMessage = parsed.error.trim();
+        }
+      } catch {
+        // Response body may not be JSON (e.g., function not deployed)
+      }
+    }
+
+    if (serverMessage) {
+      throw new ApiError(serverMessage, status, 'RESET_PASSWORD_REJECTED');
+    }
+
+    const rawMsg = (error.message || '').toLowerCase();
+    if (
+      status === 404 ||
+      rawMsg.includes('failed to send a request') ||
+      rawMsg.includes('not found') ||
+      rawMsg.includes('networkerror') ||
+      rawMsg.includes('failed to fetch')
+    ) {
+      throw new ApiError(
+        'Fitur reset kata sandi belum aktif karena Edge Function admin-reset-password belum terpasang di server Supabase atau tidak dapat dihubungi.',
+        503,
+        'RESET_FUNCTION_UNAVAILABLE'
+      );
+    }
+
+    throw new ApiError(
+      'Reset kata sandi gagal diproses. Pastikan Edge Function admin-reset-password sudah terpasang dan coba lagi.',
+      status,
+      'RESET_PASSWORD_FAILED'
+    );
+  }
+
+  if (!data || data.success !== true) {
+    throw new ApiError(
+      data?.message ||
+        'Reset kata sandi belum berhasil diproses. Pastikan Edge Function admin-reset-password aktif.',
+      500,
+      'RESET_PASSWORD_FAILED'
+    );
+  }
+
+  return data;
 }
 
 function sanitizeOutgoingStorageRefs(rpcPath: string, body: Record<string, unknown>): Record<string, unknown> {

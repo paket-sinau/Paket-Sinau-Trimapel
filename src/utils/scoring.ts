@@ -1,4 +1,5 @@
 import type { AnswerPayload, MasteryStatus, Question, SubjectKey, UserRole } from '../types/domain';
+import { validateUsername } from './username';
 
 export interface QuestionScoreResult {
   questionId: string;
@@ -614,11 +615,16 @@ export function parseStudentCsv(rawText: string): { rows: ParsedStudentRow[]; er
       errors.push(`Baris ${i + 1}: nama lengkap, username, dan password awal wajib diisi.`);
       continue;
     }
+    const usernameCheck = validateUsername(username);
+    if (!usernameCheck.valid) {
+      errors.push(`Baris ${i + 1}: ${usernameCheck.error}`);
+      continue;
+    }
     rows.push({
       fullName,
       nisn: nisn || '',
       className: className || '6A',
-      username: username.toLowerCase(),
+      username: usernameCheck.username,
       password,
     });
   }

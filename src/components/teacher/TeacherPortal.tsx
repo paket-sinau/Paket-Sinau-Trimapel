@@ -7,9 +7,12 @@ import {
   Check,
   ClipboardCheck,
   Download,
+  Eye,
+  EyeOff,
   FileSpreadsheet,
   GraduationCap,
   Home,
+  KeyRound,
   Printer,
   RotateCcw,
   Search,
@@ -18,7 +21,8 @@ import {
   UserPlus,
   Users,
 } from 'lucide-react';
-import { apiRequest, downloadCsvFile } from '../../lib/api';
+import { apiRequest, downloadCsvFile, resetManagedUserPassword } from '../../lib/api';
+import { validateUsername } from '../../utils/username';
 import { SupportAppreciationBanner, type SupportBannerConfig } from '../shared/SupportAppreciationBanner';
 import {
   filterPackagesByAssignmentStatus,
@@ -145,6 +149,9 @@ export function TeacherPortal({
   const [editNisn, setEditNisn] = useState('');
   const [editClassId, setEditClassId] = useState('');
   const [editResetPass, setEditResetPass] = useState('');
+  const [editResetConfirmPass, setEditResetConfirmPass] = useState('');
+  const [showEditResetPass, setShowEditResetPass] = useState(false);
+  const [resettingStudentPass, setResettingStudentPass] = useState(false);
 
   const [assignPkgId, setAssignPkgId] = useState('');
   const [assignClassId, setAssignClassId] = useState('');
@@ -218,6 +225,11 @@ export function TeacherPortal({
 
   const handleCreateStudent = async (e: React.FormEvent) => {
     e.preventDefault();
+    const usernameCheck = validateUsername(stuUsername);
+    if (!usernameCheck.valid) {
+      onToast('error', usernameCheck.error || 'Username peserta didik tidak valid.');
+      return;
+    }
     try {
       await apiRequest('/api/teacher/students', {
         method: 'POST',
@@ -225,7 +237,7 @@ export function TeacherPortal({
           fullName: stuFullName,
           nisn: stuNisn,
           classId: stuClassId || undefined,
-          username: stuUsername,
+          username: usernameCheck.username,
           password: stuPassword,
         }),
       });
@@ -266,6 +278,32 @@ export function TeacherPortal({
     setCsvText(text);
   };
 
+  const handleResetStudentPassword = async () => {
+    if (!editingStudent || resettingStudentPass) return;
+    if (editResetPass.length < 6) {
+      onToast('error', 'Kata sandi baru minimal 6 karakter.');
+      return;
+    }
+    if (editResetPass !== editResetConfirmPass) {
+      onToast('error', 'Konfirmasi kata sandi baru tidak cocok.');
+      return;
+    }
+    setResettingStudentPass(true);
+    try {
+      const res = await resetManagedUserPassword({
+        targetUserId: editingStudent.id,
+        newPassword: editResetPass,
+      });
+      setEditResetPass('');
+      setEditResetConfirmPass('');
+      onToast('success', res.message || `Kata sandi "${editingStudent.fullName}" berhasil diperbarui.`);
+    } catch (err) {
+      onToast('error', (err as Error).message);
+    } finally {
+      setResettingStudentPass(false);
+    }
+  };
+
   const handleUpdateStudent = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingStudent) return;
@@ -280,6 +318,7 @@ export function TeacherPortal({
       });
       setEditingStudent(null);
       setEditResetPass('');
+      setEditResetConfirmPass('');
       onToast('success', 'Data peserta didik diperbarui.');
       void loadAllTeacherData();
     } catch (err) {
@@ -518,7 +557,7 @@ export function TeacherPortal({
           {editingStudent && (
             <form onSubmit={handleUpdateStudent} className="rounded-2xl border border-blue-200 bg-blue-50/40 p-5 space-y-4">
               <h3 className="font-display font-bold text-slate-900">Edit Data: {editingStudent.fullName}</h3>
-              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <input
                   type="text"
                   required
@@ -544,18 +583,54 @@ export function TeacherPortal({
                     <option key={c.id} value={c.id}>{c.name}</option>
                   ))}
                 </select>
-                <div className="space-y-1">
+              </div>
+              <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-3.5 space-y-2.5">
+                <div className="flex items-center gap-1.5">
+                  <KeyRound className="w-3.5 h-3.5 text-amber-700" />
+                  <span className="text-xs font-bold text-slate-800">Reset Kata Sandi Peserta Didik</span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div className="relative">
+                    <input
+                      type={showEditResetPass ? 'text' : 'password'}
+                      autoComplete="new-password"
+                      value={editResetPass}
+                      onChange={(e) => setEditResetPass(e.target.value)}
+                      placeholder="Sandi baru (min. 6 karakter)"
+                      aria-label="Kata sandi baru peserta didik"
+                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 pr-9 text-xs"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowEditResetPass((prev) => !prev)}
+                      aria-label={showEditResetPass ? 'Sembunyikan sandi baru' : 'Lihat sandi baru'}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                    >
+                      {showEditResetPass ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    </button>
+                  </div>
                   <input
-                    type="password"
-                    disabled
-                    value=""
-                    placeholder="Reset password belum aktif (butuh Edge Function)"
-                    aria-label="Reset password belum aktif"
-                    className="w-full rounded-xl border border-slate-200 bg-slate-100 px-3 py-2 text-xs text-slate-500 cursor-not-allowed"
+                    type={showEditResetPass ? 'text' : 'password'}
+                    autoComplete="new-password"
+                    value={editResetConfirmPass}
+                    onChange={(e) => setEditResetConfirmPass(e.target.value)}
+                    placeholder="Konfirmasi sandi baru"
+                    aria-label="Konfirmasi kata sandi baru peserta didik"
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
                   />
-                  <p className="text-[11px] text-amber-700">
-                    Reset password siswa belum aktif tanpa Edge Function admin-reset-password.
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-[11px] text-slate-600">
+                    Hanya berlaku untuk peserta didik di sekolah Anda (via Edge Function <code className="font-mono">admin-reset-password</code>).
                   </p>
+                  <button
+                    type="button"
+                    onClick={() => void handleResetStudentPassword()}
+                    disabled={resettingStudentPass}
+                    className="px-3.5 py-1.5 rounded-xl bg-amber-600 text-white text-xs font-semibold hover:bg-amber-700 disabled:opacity-60 cursor-pointer"
+                  >
+                    {resettingStudentPass ? 'Mereset...' : 'Reset Kata Sandi'}
+                  </button>
                 </div>
               </div>
               <div className="flex gap-2">
@@ -567,6 +642,8 @@ export function TeacherPortal({
                   onClick={() => {
                     setEditingStudent(null);
                     setEditResetPass('');
+                    setEditResetConfirmPass('');
+                    setShowEditResetPass(false);
                   }}
                   className="px-4 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700"
                 >
@@ -620,6 +697,8 @@ export function TeacherPortal({
                             setEditNisn(stu.nisn || '');
                             setEditClassId(stu.classId || '');
                             setEditResetPass('');
+                            setEditResetConfirmPass('');
+                            setShowEditResetPass(false);
                           }}
                           className="text-xs font-semibold text-blue-700 hover:underline"
                         >

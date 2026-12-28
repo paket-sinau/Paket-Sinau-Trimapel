@@ -35,6 +35,14 @@ import {
 } from '../../utils/chapterFilter';
 import type { StudentDashboardExamItem } from '../../utils/studentAnalytics';
 import { formatIndonesianShortDate } from '../../utils/date';
+import {
+  countAssignedExams,
+  countPendingAssignedExams,
+  filterAndSortStudentExams,
+  formatIndonesianDueDate,
+  isExamAssigned,
+  type ExamAssignmentTab,
+} from '../../utils/studentExams';
 import { extractYoutubeVideoId, toYoutubeEmbedUrl, toYoutubeWatchUrl } from '../../utils/youtube';
 import {
   SUBJECT_KEYS,
@@ -198,6 +206,7 @@ export function StudentPortal({
 
   // Exam State
   const [exams, setExams] = useState<ExamPackage[]>([]);
+  const [examAssignmentTab, setExamAssignmentTab] = useState<ExamAssignmentTab>('all');
   const [examSubjectFilter, setExamSubjectFilter] = useState<'all' | SubjectKey>('all');
   const [hasAllTokenAccess, setHasAllTokenAccess] = useState(false);
   const [lynkIdUrl, setLynkIdUrl] = useState('https://lynk.id');
@@ -221,6 +230,14 @@ export function StudentPortal({
       onToast('error', (err as Error).message);
     } finally {
       setLoading(false);
+    }
+    try {
+      const examData = await apiRequest<{ exams: ExamPackage[] }>('/api/student/exams');
+      if (Array.isArray(examData?.exams)) {
+        setExams(examData.exams);
+      }
+    } catch {
+      // Keep dashboard usable even if background exam summary fails
     }
   };
 
@@ -522,6 +539,42 @@ export function StudentPortal({
               />
             </div>
           </motion.section>
+
+          {(() => {
+            const pendingTasksCount = countPendingAssignedExams(exams);
+            if (pendingTasksCount <= 0) return null;
+            return (
+              <motion.button
+                type="button"
+                whileHover={{ y: -2 }}
+                whileTap={{ scale: 0.99 }}
+                onClick={() => {
+                  setExamAssignmentTab('assigned');
+                  setExamSubjectFilter('all');
+                  setActiveMenu('ujian');
+                }}
+                data-testid="student-pending-tasks-banner"
+                className="w-full text-left rounded-3xl border border-indigo-300 bg-gradient-to-r from-indigo-50 via-sky-50 to-white px-5 py-4 shadow-sm hover:shadow-md transition-all flex items-center justify-between gap-4 cursor-pointer"
+              >
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <div className="w-10 h-10 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
+                    <ClipboardCheck className="w-5 h-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="font-display text-sm sm:text-base font-bold text-indigo-950">
+                      Ada {pendingTasksCount} tugas dari guru
+                    </p>
+                    <p className="text-xs text-indigo-700 mt-0.5">
+                      Tekan untuk membuka halaman Ujian TKA pada tab Tugas dari Guru.
+                    </p>
+                  </div>
+                </div>
+                <span className="shrink-0 px-3.5 py-2 rounded-2xl bg-indigo-600 text-white text-xs font-bold">
+                  Lihat Tugas
+                </span>
+              </motion.button>
+            );
+          })()}
 
           {/* 4-column Progress Summary */}
           <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -1901,6 +1954,38 @@ export function StudentPortal({
                 />
               )}
 
+              {/* Assignment Tabs */}
+              {(() => {
+                const assignedCount = countAssignedExams(exams);
+                return (
+                  <div className="flex flex-wrap items-center gap-2" data-testid="exam-assignment-tabs">
+                    <button
+                      type="button"
+                      onClick={() => setExamAssignmentTab('all')}
+                      className={`px-4 py-2 rounded-2xl text-xs font-bold transition-all cursor-pointer ${
+                        examAssignmentTab === 'all'
+                          ? 'bg-slate-900 text-white shadow-sm'
+                          : 'glass-card-soft text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      Semua Paket
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setExamAssignmentTab('assigned')}
+                      className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl text-xs font-bold transition-all cursor-pointer ${
+                        examAssignmentTab === 'assigned'
+                          ? 'bg-indigo-600 text-white shadow-sm'
+                          : 'glass-card-soft text-indigo-700 hover:text-indigo-900 border border-indigo-200/80'
+                      }`}
+                    >
+                      <ClipboardCheck className="w-3.5 h-3.5" />
+                      <span>Tugas dari Guru ({assignedCount})</span>
+                    </button>
+                  </div>
+                );
+              })()}
+
               {/* Subject Filter Pills */}
               <div className="flex flex-wrap items-center justify-between gap-3" data-testid="exam-subject-filter">
                 <div className="flex flex-wrap items-center gap-2">
@@ -1913,10 +1998,11 @@ export function StudentPortal({
                         : 'glass-card-soft text-slate-600 hover:text-slate-900'
                     }`}
                   >
-                    Semua Mapel ({exams.length})
+                    Semua Mapel ({examAssignmentTab === 'assigned' ? countAssignedExams(exams) : exams.length})
                   </button>
                   {SUBJECT_KEYS.map((sk) => {
-                    const count = exams.filter((e) => normalizeSubjectKey(e.subject) === sk).length;
+                    const basePool = examAssignmentTab === 'assigned' ? exams.filter(isExamAssigned) : exams;
+                    const count = basePool.filter((e) => normalizeSubjectKey(e.subject) === sk).length;
                     return (
                       <button
                         key={sk}
@@ -1936,10 +2022,23 @@ export function StudentPortal({
               </div>
 
               {(() => {
-                const filteredExams = exams.filter((pkg) =>
-                  examSubjectFilter === 'all' ? true : normalizeSubjectKey(pkg.subject) === examSubjectFilter
-                );
+                const filteredExams = filterAndSortStudentExams(exams, {
+                  assignmentTab: examAssignmentTab,
+                  subjectFilter: examSubjectFilter,
+                });
                 if (filteredExams.length === 0) {
+                  if (examAssignmentTab === 'assigned') {
+                    return (
+                      <div className="glass-surface rounded-3xl p-8 text-center">
+                        <p className="font-display text-lg font-bold text-slate-900 mb-1">
+                          Belum Ada Tugas dari Guru
+                        </p>
+                        <p className="text-sm text-slate-500">
+                          Belum ada tugas dari guru. Kamu tetap bisa berlatih dari semua paket.
+                        </p>
+                      </div>
+                    );
+                  }
                   return (
                     <div className="glass-surface rounded-3xl p-8 text-center">
                       <p className="font-display text-lg font-bold text-slate-900 mb-1">
@@ -1966,10 +2065,43 @@ export function StudentPortal({
                         !pkg.activeSessionId;
                       const isTokenLocked = pkg.accessMode === 'token' && !pkg.isUnlocked && !pkg.activeSessionId;
                       const subjectMeta = SUBJECT_META[normalizeSubjectKey(pkg.subject)];
+                      const isAssigned = isExamAssigned(pkg);
+                      const isAssignedDone = isAssigned && Boolean(pkg.latestResult);
+                      const dueLabel = isAssigned ? formatIndonesianDueDate(pkg.dueAt) : null;
 
                       return (
-                        <div key={pkg.id} className="glass-surface rounded-3xl p-6 flex flex-col justify-between gap-4 hover:-translate-y-0.5 transition-transform">
+                        <div
+                          key={pkg.id}
+                          className={`glass-surface rounded-3xl p-6 flex flex-col justify-between gap-4 hover:-translate-y-0.5 transition-transform ${
+                            isAssignedDone
+                              ? 'ring-2 ring-emerald-300/90'
+                              : isAssigned
+                                ? 'ring-2 ring-indigo-300/90'
+                                : ''
+                          }`}
+                        >
                           <div>
+                            {isAssigned && (
+                              <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                                {isAssignedDone ? (
+                                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-emerald-600 text-white text-[11px] font-extrabold tracking-wide shadow-xs">
+                                    <CheckCircle2 className="w-3.5 h-3.5" />
+                                    <span>Tugas Selesai</span>
+                                  </span>
+                                ) : (
+                                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-indigo-600 text-white text-[11px] font-extrabold tracking-wide shadow-xs">
+                                    <ClipboardCheck className="w-3.5 h-3.5" />
+                                    <span>Tugas dari Guru</span>
+                                  </span>
+                                )}
+                                {dueLabel && (
+                                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-800 bg-indigo-50 border border-indigo-200 px-2.5 py-1 rounded-xl">
+                                    <Calendar className="w-3 h-3" />
+                                    <span>Tenggat: {dueLabel}</span>
+                                  </span>
+                                )}
+                              </div>
+                            )}
                             <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 mb-2">
                               <div className="flex flex-wrap items-center gap-2">
                                 <span className={`inline-flex items-center px-2.5 py-0.5 rounded-lg border text-[11px] font-bold ${subjectMeta.badgeClass}`}>

@@ -3,6 +3,7 @@ import { BookOpen, ExternalLink, Eye, EyeOff, Gift, GraduationCap, KeyRound, Shi
 import { AnimatePresence, motion } from 'motion/react';
 import { apiRequest, setAuthToken } from '../../lib/api';
 import { resolveAssetUrl } from '../../lib/assetUrl';
+import { USERNAME_RULE_HINT, validateUsername } from '../../utils/username';
 import type { AuthUser, PublicSchoolOption } from '../../types/domain';
 import { ThemeMenu } from '../ui/ThemeMenu';
 
@@ -105,11 +106,12 @@ export function AuthScreen({
       onToast('error', 'Nama lengkap minimal 2 karakter wajib diisi.');
       return;
     }
-    const cleanUser = regUsername.trim().toLowerCase();
-    if (!/^[a-z0-9._-]{4,32}$/.test(cleanUser)) {
-      onToast('error', 'Username harus 4–32 karakter (huruf kecil, angka, titik, _ atau -).');
+    const usernameCheck = validateUsername(regUsername);
+    if (!usernameCheck.valid) {
+      onToast('error', usernameCheck.error || 'Username tidak valid.');
       return;
     }
+    const cleanUser = usernameCheck.username;
     if (regPassword.length < 6) {
       onToast('error', 'Kata sandi minimal 6 karakter.');
       return;
@@ -156,13 +158,18 @@ export function AuthScreen({
       onToast('error', 'Lengkapi nama, username, dan password minimal 6 karakter.');
       return;
     }
+    const adminUsernameCheck = validateUsername(adminUsername);
+    if (!adminUsernameCheck.valid) {
+      onToast('error', adminUsernameCheck.error || 'Username tidak valid.');
+      return;
+    }
     setLoading(true);
     try {
       const res = await apiRequest<{ token: string; user: AuthUser }>('/api/auth/bootstrap-admin', {
         method: 'POST',
         body: JSON.stringify({
           fullName: adminFullName,
-          username: adminUsername,
+          username: adminUsernameCheck.username,
           email: adminEmail || undefined,
           password: adminPassword,
         }),
@@ -640,6 +647,7 @@ export function AuthScreen({
                           placeholder="contoh: nadia.putri"
                           className="w-full rounded-2xl border border-sky-200 bg-white/90 px-3.5 py-2 text-sm text-slate-900 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200"
                         />
+                        <p className="text-[11px] text-slate-500 mt-1">{USERNAME_RULE_HINT}.</p>
                       </div>
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
