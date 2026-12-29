@@ -206,12 +206,72 @@
   animation-play-state: paused;
 }
 
+@keyframes ps-timer-soft-pulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.04);
+    opacity: 0.9;
+  }
+}
+
+.ps-timer-soft-pulse {
+  animation: ps-timer-soft-pulse 1.4s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes ps-ambient-drift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translate3d(6px, -6px, 0) scale(1.04);
+    opacity: 0.72;
+  }
+}
+
+.ps-ambient-drift {
+  animation: ps-ambient-drift 10s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes ps-checkpoint-glow {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.92;
+  }
+  50% {
+    transform: scale(1.07);
+    opacity: 1;
+  }
+}
+
+.ps-checkpoint-glow {
+  animation: ps-checkpoint-glow 1s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.ps-reduce-motion *,
+.ps-reduce-motion *::before,
+.ps-reduce-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
-  .badge-gratis-promo {
+  .badge-gratis-promo,
+  .ps-timer-soft-pulse,
+  .ps-ambient-drift,
+  .ps-checkpoint-glow {
     animation: none !important;
   }
 }
+

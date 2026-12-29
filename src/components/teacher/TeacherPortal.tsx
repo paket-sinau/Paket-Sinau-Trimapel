@@ -13,6 +13,7 @@ import {
   GraduationCap,
   Home,
   KeyRound,
+  PlayCircle,
   Printer,
   RotateCcw,
   Search,
@@ -41,11 +42,12 @@ import {
   type TeacherStudentChapterProgressRow,
   type TeacherStudentReportRow,
 } from '../../utils/teacherReports';
-import { SUBJECT_KEYS, SUBJECT_META, normalizeSubjectKey, type AuthUser, type SchoolClass, type SubjectKey } from '../../types/domain';
+import { SUBJECT_KEYS, SUBJECT_META, normalizeSubjectKey, type AuthUser, type Chapter, type SchoolClass, type SubjectKey } from '../../types/domain';
 import type { ClassScoreRecord, ExamResultRow } from '../../utils/teacherAnalytics';
 import { AppShell, type NavItem } from '../layout/AppShell';
 import { ProfileSettingsView } from '../shared/ProfileSettingsView';
 import { ClassSubjectTrendChart, StudentExamProgressModal, TeacherTkaStatsCharts } from './TeacherCharts';
+import { CheckpointManagerPanel } from '../interactive/CheckpointManagerPanel';
 
 const TEACHER_NAV: NavItem[] = [
   { id: 'beranda', label: 'Beranda', icon: Home },
@@ -54,6 +56,7 @@ const TEACHER_NAV: NavItem[] = [
   { id: 'kelas', label: 'Daftar Kelas', icon: GraduationCap },
   { id: 'rapor', label: 'Rapor Perkembangan', icon: BarChart3 },
   { id: 'hasil_latihan', label: 'Hasil Latihan', icon: BookOpen },
+  { id: 'video_interaktif', label: 'Video Interaktif', icon: PlayCircle },
   { id: 'hasil_ujian', label: 'Hasil Ujian TKA', icon: ClipboardCheck },
   { id: 'lencana', label: 'Lencana Peserta', icon: Award },
   { id: 'penugasan', label: 'Penugasan Paket Ujian', icon: Send },
@@ -1809,6 +1812,32 @@ export function TeacherPortal({
       {activeMenu === 'profil' && (
         <ProfileSettingsView user={user} onUserUpdated={onUserUpdated} onToast={onToast} />
       )}
+
+      {/* 12. VIDEO INTERAKTIF & CHECKPOINT SEKOLAH */}
+      {activeMenu === 'video_interaktif' && (() => {
+        const teacherChapters: Chapter[] = (reports?.chapterStats ?? []).map((cs, idx) => ({
+          id: cs.id,
+          subjectId: '',
+          subject: normalizeSubjectKey(cs.subject),
+          orderIndex: cs.order_index ?? idx + 1,
+          title: cs.title,
+          subtitle: null,
+          description: null,
+          masteryTopicKey: null,
+          videoUrl: null,
+          videoTitle: null,
+          isPublished: true,
+          createdAt: '',
+        }));
+        return (
+          <CheckpointManagerPanel
+            role="teacher"
+            chapters={teacherChapters}
+            classes={classes}
+            onToast={onToast}
+          />
+        );
+      })()}
     </AppShell>
   );
 }

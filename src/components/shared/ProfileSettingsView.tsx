@@ -3,6 +3,10 @@ import { Lock, Save, Upload } from 'lucide-react';
 import { apiRequest } from '../../lib/api';
 import { resolveAssetUrl } from '../../lib/assetUrl';
 import { normalizeStoredFileRef } from '../../utils/questionBank';
+import {
+  loadInteractivePrefs,
+  saveInteractivePrefs,
+} from '../../lib/interactivePrefs';
 import type { AuthUser } from '../../types/domain';
 
 export function ProfileSettingsView({
@@ -25,6 +29,7 @@ export function ProfileSettingsView({
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [savingPassword, setSavingPassword] = useState(false);
+  const [reduceMotion, setReduceMotion] = useState(() => loadInteractivePrefs(user.id).reduceMotion);
 
   useEffect(() => {
     setFullName(user.fullName);
@@ -32,6 +37,7 @@ export function ProfileSettingsView({
     setNisn(user.nisn || '');
     setAvatarPreview(user.avatarUrl);
     setAvatarStoragePath(null);
+    setReduceMotion(loadInteractivePrefs(user.id).reduceMotion);
   }, [user]);
 
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -281,6 +287,38 @@ export function ProfileSettingsView({
             {savingPassword ? 'Memperbarui...' : 'Perbarui Kata Sandi'}
           </button>
         </form>
+      </section>
+
+      <section className="glass-surface rounded-3xl p-6 lg:col-span-2">
+        <h2 className="font-display text-lg font-bold text-slate-900 mb-1">
+          Preferensi Tampilan & Kenyamanan Belajar
+        </h2>
+        <p className="text-sm text-slate-500 mb-4">
+          Pengaturan ini disimpan khusus untuk akun Anda di perangkat ini.
+        </p>
+        <label className="inline-flex items-start gap-3 cursor-pointer select-none">
+          <input
+            type="checkbox"
+            checked={reduceMotion}
+            onChange={(e) => {
+              const checked = e.target.checked;
+              setReduceMotion(checked);
+              const current = loadInteractivePrefs(user.id);
+              saveInteractivePrefs(user.id, { ...current, reduceMotion: checked });
+              onToast(
+                'success',
+                checked ? 'Mode Kurangi Gerakan diaktifkan.' : 'Animasi lembut diaktifkan kembali.'
+              );
+            }}
+            className="mt-1 w-5 h-5 rounded border-slate-300 accent-sky-600 cursor-pointer"
+          />
+          <div>
+            <span className="block text-sm font-bold text-slate-900">Kurangi Gerakan</span>
+            <span className="block text-xs text-slate-600 leading-relaxed">
+              Mengurangi animasi transisi dan menonaktifkan efek konfeti pada Video Interaktif serta Tantangan 60 Detik agar lebih nyaman dan ringan.
+            </span>
+          </div>
+        </label>
       </section>
     </div>
   );
