@@ -69,6 +69,7 @@ import { StudentTkaProgressChart } from './StudentTkaProgressChart';
 import { TkaExamRunner, type ActiveExamPayload, type ExamSubmitResponse } from './TkaExamRunner';
 import { SupportAppreciationBanner, type SupportBannerConfig } from '../shared/SupportAppreciationBanner';
 import { ChapterInteractiveVideo } from '../interactive/ChapterInteractiveVideo';
+import { ChapterVirtualLab } from '../labs/ChapterVirtualLab';
 
 const STUDENT_NAV: NavItem[] = [
   { id: 'beranda', label: 'Beranda', icon: Home },
@@ -1091,6 +1092,17 @@ export function StudentPortal({
                     }}
                   />
                 )}
+
+                {/* Chapter Virtual Lab (Matematika & IPAS only; Bahasa Indonesia renders nothing) */}
+                <ChapterVirtualLab
+                  userId={user.id}
+                  subject={normalizeSubjectKey(selectedChapterDetail.chapter.subject ?? activeMateriSubject)}
+                  chapterId={selectedChapterDetail.chapter.id}
+                  onJumpToMaterial={() => {
+                    const el = document.getElementById('chapter-materials-anchor');
+                    el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  }}
+                />
 
                 <div id="chapter-materials-anchor" />
 

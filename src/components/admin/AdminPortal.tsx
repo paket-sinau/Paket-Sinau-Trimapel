@@ -13,6 +13,7 @@ import {
   Eye,
   EyeOff,
   FileText,
+  FlaskConical,
   GraduationCap,
   Heart,
   KeyRound,
@@ -60,6 +61,7 @@ import { ConfirmDialog } from '../ui/ToastAndModal';
 import { QuestionBankSection } from './QuestionBankSection';
 import { ExamPackageSection, type AdminExamPackageItem } from './ExamPackageSection';
 import { CheckpointManagerPanel } from '../interactive/CheckpointManagerPanel';
+import { VirtualLabManagerPanel } from '../labs/VirtualLabManagerPanel';
 
 const ADMIN_NAV: NavItem[] = [
   { id: 'statistik', label: 'Dashboard Statistik', icon: BarChart3 },
@@ -69,6 +71,7 @@ const ADMIN_NAV: NavItem[] = [
   { id: 'kelas', label: 'Manajemen Kelas', icon: GraduationCap },
   { id: 'bab', label: 'Manajemen Bab', icon: Layers },
   { id: 'video_interaktif', label: 'Video Interaktif', icon: PlayCircle },
+  { id: 'laboratorium_maya', label: 'Laboratorium Maya', icon: FlaskConical },
   { id: 'materi', label: 'Manajemen Materi', icon: BookOpen },
   { id: 'bank_soal', label: 'Bank Soal', icon: Database },
   { id: 'paket_ujian', label: 'Manajemen Paket Ujian', icon: ClipboardCheck },
@@ -1396,6 +1399,16 @@ export function AdminPortal({
           chapters={chapters}
           classes={classes}
           initialChapterId={selectedCheckpointChapterId}
+          onToast={onToast}
+        />
+      )}
+
+      {/* 6C. LABORATORIUM MAYA */}
+      {activeMenu === 'laboratorium_maya' && (
+        <VirtualLabManagerPanel
+          role="admin"
+          chapters={chapters}
+          classes={classes}
           onToast={onToast}
         />
       )}

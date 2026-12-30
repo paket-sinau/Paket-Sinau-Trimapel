@@ -10,6 +10,7 @@ import {
   Eye,
   EyeOff,
   FileSpreadsheet,
+  FlaskConical,
   GraduationCap,
   Home,
   KeyRound,
@@ -48,6 +49,7 @@ import { AppShell, type NavItem } from '../layout/AppShell';
 import { ProfileSettingsView } from '../shared/ProfileSettingsView';
 import { ClassSubjectTrendChart, StudentExamProgressModal, TeacherTkaStatsCharts } from './TeacherCharts';
 import { CheckpointManagerPanel } from '../interactive/CheckpointManagerPanel';
+import { VirtualLabManagerPanel } from '../labs/VirtualLabManagerPanel';
 
 const TEACHER_NAV: NavItem[] = [
   { id: 'beranda', label: 'Beranda', icon: Home },
@@ -57,6 +59,7 @@ const TEACHER_NAV: NavItem[] = [
   { id: 'rapor', label: 'Rapor Perkembangan', icon: BarChart3 },
   { id: 'hasil_latihan', label: 'Hasil Latihan', icon: BookOpen },
   { id: 'video_interaktif', label: 'Video Interaktif', icon: PlayCircle },
+  { id: 'laboratorium_maya', label: 'Laboratorium Maya', icon: FlaskConical },
   { id: 'hasil_ujian', label: 'Hasil Ujian TKA', icon: ClipboardCheck },
   { id: 'lencana', label: 'Lencana Peserta', icon: Award },
   { id: 'penugasan', label: 'Penugasan Paket Ujian', icon: Send },
@@ -1831,6 +1834,32 @@ export function TeacherPortal({
         }));
         return (
           <CheckpointManagerPanel
+            role="teacher"
+            chapters={teacherChapters}
+            classes={classes}
+            onToast={onToast}
+          />
+        );
+      })()}
+
+      {/* 13. LABORATORIUM MAYA SEKOLAH */}
+      {activeMenu === 'laboratorium_maya' && (() => {
+        const teacherChapters: Chapter[] = (reports?.chapterStats ?? []).map((cs, idx) => ({
+          id: cs.id,
+          subjectId: '',
+          subject: normalizeSubjectKey(cs.subject),
+          orderIndex: cs.order_index ?? idx + 1,
+          title: cs.title,
+          subtitle: null,
+          description: null,
+          masteryTopicKey: null,
+          videoUrl: null,
+          videoTitle: null,
+          isPublished: true,
+          createdAt: '',
+        }));
+        return (
+          <VirtualLabManagerPanel
             role="teacher"
             chapters={teacherChapters}
             classes={classes}
