@@ -8,10 +8,6 @@ import type {
   VirtualLabChapterSummary,
 } from '../types/virtualLab';
 
-/**
- * Detects whether the virtual lab backend RPC/tables have not been installed yet
- * in Supabase so the UI honestly displays "Laboratorium bab ini sedang disiapkan".
- */
 export function isVirtualLabUnavailableError(err: unknown): boolean {
   if (!(err instanceof ApiError)) return false;
   if (err.status === 404 || err.status === 501) return true;
@@ -74,7 +70,6 @@ export async function fetchChapterVirtualLab(
       labCompletedAt: res.labCompletedAt ?? null,
     };
 
-    // Defensive client-side sanitization: guarantees no expectedState or pre-completion explanation leaks
     return sanitizeStudentLabPayload(rawPayload);
   } catch (err) {
     if (isVirtualLabUnavailableError(err)) {
@@ -96,8 +91,6 @@ export async function submitVirtualLabTask(
     }
   );
 }
-
-// === ADMIN MASTER & TEACHER VIRTUAL LAB MANAGEMENT ===
 
 export type LabManagerRole = 'admin' | 'teacher';
 
@@ -147,7 +140,7 @@ export async function listManagedLabTasks(
         lab: null,
         tasks: [],
         message:
-          'Tabel Laboratorium Maya belum terpasang di Supabase. Jalankan SQL Tahap 5 Gelombang 0 terlebih dahulu.',
+          'Tabel Laboratorium Maya belum terpasang di Supabase. Jalankan SQL Laboratorium Maya terlebih dahulu.',
       };
     }
     throw err;

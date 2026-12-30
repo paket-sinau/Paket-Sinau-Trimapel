@@ -16,16 +16,12 @@ export const PHASE_TEMP_MAX = 120;
 export const PHASE_SUBLIMATION_MAX_DAYS = 14;
 
 /**
- * Determine whether a chapter subject supports Virtual Labs.
- * Only Matematika and IPAS show labs; Bahasa Indonesia never shows a lab.
+ * Only Matematika and IPAS show Virtual Labs; Bahasa Indonesia never shows a lab.
  */
 export function isLabSubjectEligible(subject: string | null | undefined): subject is LabSubjectKey {
   return subject === 'matematika' || subject === 'ipas';
 }
 
-/**
- * Compute GCD for positive integers (used when simplifying fractions cleanly).
- */
 export function gcd(a: number, b: number): number {
   let x = Math.abs(Math.trunc(a));
   let y = Math.abs(Math.trunc(b));
@@ -37,9 +33,6 @@ export function gcd(a: number, b: number): number {
   return x || 1;
 }
 
-/**
- * Clamp and normalize a FractionLabState so indices are sorted, unique, and in bounds.
- */
 export function normalizeFractionState(raw: Record<string, unknown> | null | undefined): FractionLabState {
   const rawParts = Number(raw?.parts ?? 2);
   const parts: AllowedFractionParts = ALLOWED_FRACTION_PARTS.includes(rawParts as AllowedFractionParts)
@@ -71,9 +64,6 @@ export function normalizeFractionState(raw: Record<string, unknown> | null | und
   };
 }
 
-/**
- * Toggle a single fraction bar segment by index.
- */
 export function toggleFractionSegment(state: FractionLabState, index: number): FractionLabState {
   if (!Number.isInteger(index) || index < 0 || index >= state.parts) return state;
   const set = new Set(state.shadedIndices);
@@ -91,22 +81,14 @@ export function toggleFractionSegment(state: FractionLabState, index: number): F
   };
 }
 
-/**
- * Cut (or re-partition) the fraction bar to a new denominator (2, 4, 6, 8).
- * If the current shaded proportion maps cleanly onto the new denominator
- * (for example 1/2 -> 2/4, or 2/4 -> 4/8), preserve the shaded amount!
- */
 export function cutFractionBar(state: FractionLabState, nextParts: number): FractionLabState {
   if (!ALLOWED_FRACTION_PARTS.includes(nextParts as AllowedFractionParts)) return state;
   if (nextParts === state.parts) return state;
 
   const exactScaled = (state.shadedCount * nextParts) / state.parts;
-  let nextShadedCount = 0;
-  if (Number.isInteger(exactScaled) && exactScaled >= 0 && exactScaled <= nextParts) {
-    nextShadedCount = exactScaled;
-  } else {
-    nextShadedCount = Math.min(nextParts, Math.round(exactScaled));
-  }
+  const nextShadedCount = Number.isInteger(exactScaled)
+    ? Math.max(0, Math.min(nextParts, exactScaled))
+    : Math.min(nextParts, Math.round(exactScaled));
 
   const shadedIndices = Array.from({ length: nextShadedCount }, (_, idx) => idx);
   return {
@@ -119,16 +101,11 @@ export function cutFractionBar(state: FractionLabState, nextParts: number): Frac
   };
 }
 
-/**
- * Compute target simplified denominator when pressing "Gabungkan".
- * Returns null if the bar cannot be combined into a smaller allowed denominator (2, 4, 6).
- */
 export function getNextCombinedFraction(
   state: FractionLabState
 ): { parts: AllowedFractionParts; shadedCount: number } | null {
   if (state.parts <= 2) return null;
 
-  // Prefer simplifying by GCD when it lands on an allowed denominator (e.g. 6/8 -> 3/4, 4/8 -> 1/2)
   if (state.shadedCount > 0 && state.shadedCount < state.parts) {
     const divisor = gcd(state.shadedCount, state.parts);
     if (divisor > 1) {
@@ -139,7 +116,6 @@ export function getNextCombinedFraction(
           shadedCount: state.shadedCount / divisor,
         };
       }
-      // Step by 2 when divisor is even (e.g., 2/6 -> 1/3 is not in [2,4,6,8], so keep safe)
       if (divisor % 2 === 0 && state.parts % 2 === 0) {
         const halfParts = state.parts / 2;
         if (ALLOWED_FRACTION_PARTS.includes(halfParts as AllowedFractionParts)) {
@@ -152,7 +128,6 @@ export function getNextCombinedFraction(
     }
   }
 
-  // If all shaded or empty, allow halving to next allowed denominator
   if ((state.shadedCount === 0 || state.shadedCount === state.parts) && state.parts % 2 === 0) {
     const halfParts = state.parts / 2;
     if (ALLOWED_FRACTION_PARTS.includes(halfParts as AllowedFractionParts)) {
@@ -166,9 +141,6 @@ export function getNextCombinedFraction(
   return null;
 }
 
-/**
- * Combine equal fraction parts to simplify the fraction (e.g., 6/8 -> 3/4).
- */
 export function combineFractionBar(state: FractionLabState): FractionLabState {
   const next = getNextCombinedFraction(state);
   if (!next) return state;
@@ -183,9 +155,6 @@ export function combineFractionBar(state: FractionLabState): FractionLabState {
   };
 }
 
-/**
- * Derive physical phase from temperature in Celsius for water/ice/steam model.
- */
 export function resolveMatterPhase(temperatureC: number): MatterPhase {
   if (temperatureC <= 0) return 'padat';
   if (temperatureC >= 100) return 'gas';
@@ -235,9 +204,6 @@ export function normalizePhaseChangeState(
   };
 }
 
-/**
- * Update temperature on Lab Suhu and derive new matter phase & condensation observation.
- */
 export function updatePhaseTemperature(
   state: PhaseChangeLabState,
   nextTempC: number
@@ -322,8 +288,8 @@ export function selectPhaseChoice(
 }
 
 /**
- * Strip any forbidden secret/answer fields defensively on the client side
- * so even a malformed payload can never pass expectedState or pre-completion explanation down.
+ * Strip forbidden secret/answer fields defensively on the client side
+ * so expectedState, hint, or pre-completion explanation never enter state.
  */
 export function sanitizeStudentLabPayload(
   payload: ChapterVirtualLabPayload
@@ -376,9 +342,6 @@ export function sanitizeStudentLabPayload(
   };
 }
 
-/**
- * Format families list concisely for Admin/Guru panel labels.
- */
 export function formatLabFamilyLabel(family: LabFamilyCode | string): string {
   switch (family) {
     case 'A':
@@ -397,6 +360,10 @@ export function formatLabFamilyLabel(family: LabFamilyCode | string): string {
       return 'G · Data & Grafik';
     case 'H':
       return 'H · Sortir & Pasangkan';
+    case 'A/B':
+      return 'A/B · Arsir & Penggeser';
+    case 'B/C':
+      return 'B/C · Penggeser & Alat Ukur';
     case 'B/E':
       return 'B/E · Penggeser & Sebab-Akibat';
     default:
@@ -404,9 +371,6 @@ export function formatLabFamilyLabel(family: LabFamilyCode | string): string {
   }
 }
 
-/**
- * Determine honest display message when a chapter's lab is not ready yet.
- */
 export function getLabUnavailableCopy(
   reason?: ChapterVirtualLabPayload['reason']
 ): { title: string; description: string } {

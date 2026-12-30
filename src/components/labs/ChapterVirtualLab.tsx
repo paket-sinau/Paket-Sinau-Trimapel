@@ -13,14 +13,6 @@ interface ChapterVirtualLabProps {
   onJumpToMaterial?: () => void;
 }
 
-/**
- * Chapter-level Virtual Lab entry point for StudentPortal.
- * - Bahasa Indonesia chapters render NOTHING (null).
- * - Matematika & IPAS chapters fetch lab config & tasks from server RPC.
- * - When SQL/backend is not installed or the chapter's lab module is not yet registered,
- *   shows an honest "Laboratorium bab ini sedang disiapkan" card without blocking video,
- *   material, or practice questions.
- */
 export function ChapterVirtualLab({
   userId,
   subject,
@@ -70,7 +62,6 @@ export function ChapterVirtualLab({
     };
   }, [eligible, chapterId]);
 
-  // Rule: Bahasa Indonesia chapters NEVER display a virtual lab card
   if (!eligible) {
     return null;
   }
@@ -79,9 +70,7 @@ export function ChapterVirtualLab({
   const accentClasses = isMath
     ? 'border-violet-200 bg-violet-50/40 text-violet-800'
     : 'border-teal-200 bg-teal-50/40 text-teal-800';
-  const iconBgClasses = isMath
-    ? 'bg-violet-100 text-violet-700'
-    : 'bg-teal-100 text-teal-700';
+  const iconBgClasses = isMath ? 'bg-violet-100 text-violet-700' : 'bg-teal-100 text-teal-700';
 
   if (loading) {
     return (
@@ -114,9 +103,7 @@ export function ChapterVirtualLab({
           <p className="text-xs font-semibold opacity-80">
             Laboratorium Maya · {isMath ? 'Matematika' : 'IPAS'}
           </p>
-          <h3 className="font-display text-base sm:text-lg font-bold text-slate-900 mt-0.5">
-            {copy.title}
-          </h3>
+          <h3 className="font-display text-base sm:text-lg font-bold text-slate-900 mt-0.5">{copy.title}</h3>
           <p className="text-sm text-slate-600 mt-1">{copy.description}</p>
         </div>
       </section>

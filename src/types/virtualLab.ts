@@ -11,24 +11,20 @@ export interface LabChoiceOption {
   label: string;
 }
 
-/**
- * State shape for Family A — Lab Pecahan Senilai (Matematika Bab 1).
- */
+/** Family A — Lab Pecahan Senilai (Matematika Bab 1). */
 export interface FractionLabState {
   family: 'A';
   parts: number; // 2 | 4 | 6 | 8
   shadedCount: number; // 0..parts
-  shadedIndices: number[]; // sorted 0-based indices
-  combinedMode: boolean; // true after pressing Gabungkan
-  hasCut: boolean; // true after student changes parts count
+  shadedIndices: number[];
+  combinedMode: boolean;
+  hasCut: boolean;
 }
 
 export type MatterPhase = 'padat' | 'cair' | 'gas';
 export type PhaseEventCard = 'es_air' | 'tutup_dingin' | 'kapur_barus';
 
-/**
- * State shape for Family B/E — Lab Perubahan Wujud Zat (IPAS Bab 4).
- */
+/** Family B/E — Lab Perubahan Wujud Zat (IPAS Bab 4). */
 export interface PhaseChangeLabState {
   family: 'B/E';
   temperatureC: number; // -10..120
@@ -40,12 +36,116 @@ export interface PhaseChangeLabState {
   selectedChoiceKey: string | null;
 }
 
-export type VirtualLabStatePayload = FractionLabState | PhaseChangeLabState | Record<string, unknown>;
+/** Family A — Lab Timbangan Pecahan (Matematika Bab 2). */
+export interface FractionCompareLabState {
+  family: 'A';
+  labKind: 'compare';
+  mode: 'compare' | 'order' | 'simplify';
+  partsA: number;
+  shadedA: number;
+  partsB: number;
+  shadedB: number;
+  comparisonSign: '<' | '>' | '=' | null;
+  orderItems: string[];
+  placedOrder: string[];
+  simplifyNum: number;
+  simplifyDen: number;
+  answerNum: number | null;
+  answerDen: number | null;
+}
 
-/**
- * Student-facing lab task DTO.
- * IMPORTANT: Never contains `expectedState`, `hint`, or `explanation` before completion.
- */
+/** Family A/B — Lab Tiga Wajah (Matematika Bab 3). */
+export interface ThreeFacesLabState {
+  family: 'A/B';
+  labKind: 'three_faces';
+  mode: 'basic' | 'fraction_to_percent' | 'discount';
+  shadedCells: number; // 0..100
+  shadedIndices: number[];
+  originalPrice?: number;
+  discountPercent?: number;
+  decimalAnswer: number | null;
+  percentAnswer: number | null;
+  priceAnswer: number | null;
+}
+
+/** Family A — Lab Dapur Pecahan (Matematika Bab 5, supports improper fractions > 1 whole). */
+export interface FractionKitchenLabState {
+  family: 'A';
+  labKind: 'kitchen';
+  mode: 'add' | 'divide' | 'multiply';
+  denominator: number; // e.g. 3 or 4
+  wholeCount: number; // 1 or 2 (or up to 3 for improper fractions)
+  shadedCount: number; // can exceed denominator! e.g. 4 of 3 thirds
+  pouredCombined: boolean;
+  plateCounts: number[]; // e.g. [1,1,1] for divide mode
+  answerNum: number | null;
+  answerDen: number | null;
+}
+
+/** Family B — Reusable Conversion Stairs (Matematika Bab 10, 12, 14). */
+export type ConversionDomainKey = 'length' | 'volume' | 'mass';
+
+export interface ConversionStairsLabState {
+  family: 'B';
+  labKind: 'stairs';
+  domain: ConversionDomainKey;
+  mode: 'single' | 'bridge' | 'combine' | 'divide_count';
+  baseValue: number;
+  currentUnit: string;
+  currentValue: number;
+  bridgeActive: boolean;
+  bridgeTargetUnit: string | null;
+  specialCardActive: string | null; // e.g. 'ton', 'kuintal', 'ons', 'pon'
+  secondaryLabel?: string | null;
+  secondaryValue?: number | null;
+  secondaryUnit?: string | null;
+  answerValue: number | null;
+  answerUnit: string;
+}
+
+/** Family B — Lab Tangga Waktu & Durasi (Matematika Bab 16). */
+export interface TimeDurationLabState {
+  family: 'B';
+  labKind: 'time';
+  mode: 'convert_hm' | 'duration' | 'convert_week';
+  startMinutes: number; // e.g. 8*60+20 = 500
+  endMinutes: number; // e.g. 9*60+5 = 545
+  currentUnit: 'tahun' | 'bulan' | 'pekan' | 'hari' | 'jam' | 'menit' | 'detik';
+  currentValue: number;
+  answerValue: number | null;
+  answerUnit: string;
+}
+
+/** Family B/C — Lab Kira-Kira (Matematika Bab 21). */
+export interface GroceryEstimateItem {
+  name: string;
+  price: number;
+}
+
+export interface RoundingEstimateLabState {
+  family: 'B/C';
+  labKind: 'rounding';
+  mode: 'round_number' | 'scale_estimate' | 'grocery_estimate';
+  rawValue: number;
+  place: 1 | 10 | 100;
+  selectedPosition: number;
+  scaleWeightKg?: number;
+  items?: GroceryEstimateItem[];
+  roundedItems?: number[];
+  answerValue: number | null;
+}
+
+export type VirtualLabStatePayload =
+  | FractionLabState
+  | PhaseChangeLabState
+  | FractionCompareLabState
+  | ThreeFacesLabState
+  | FractionKitchenLabState
+  | ConversionStairsLabState
+  | TimeDurationLabState
+  | RoundingEstimateLabState
+  | Record<string, unknown>;
+
 export interface StudentLabTask {
   id: string;
   labId: string;
@@ -98,8 +198,8 @@ export interface LabTaskSubmitResponse {
   status: LabTaskStatus;
   attemptsCount: number;
   feedback: string;
-  hint: string | null; // general hint only on wrong attempt, never leaks exact answer
-  explanation: string | null; // returned ONLY when isCorrect === true
+  hint: string | null; // general hint only on wrong attempt
+  explanation: string | null; // ONLY when isCorrect === true
   completedAt: string | null;
   completedTasksCount: number;
   totalTasksCount: number;

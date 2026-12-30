@@ -29,27 +29,8 @@ export function FractionLabSim({
   const shadedSet = new Set(frac.shadedIndices);
   const motionClass = reduceMotion ? '' : 'transition-all duration-200 ease-out';
 
-  const handleCut = (parts: number) => {
-    if (disabled) return;
-    const next = cutFractionBar(frac, parts);
-    onChange(next as unknown as Record<string, unknown>);
-  };
-
-  const handleToggle = (idx: number) => {
-    if (disabled) return;
-    const next = toggleFractionSegment(frac, idx);
-    onChange(next as unknown as Record<string, unknown>);
-  };
-
-  const handleCombine = () => {
-    if (disabled || !nextCombined) return;
-    const next = combineFractionBar(frac);
-    onChange(next as unknown as Record<string, unknown>);
-  };
-
   return (
     <div className="space-y-6">
-      {/* Live fraction readout */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-4">
           <div
@@ -78,7 +59,6 @@ export function FractionLabSim({
         </div>
       </div>
 
-      {/* Tactile whole-bar manipulator */}
       <div className="space-y-2.5">
         <div className="flex items-center justify-between text-xs font-medium text-slate-500 px-1">
           <span>0</span>
@@ -92,9 +72,7 @@ export function FractionLabSim({
         >
           <div
             className="grid gap-1.5"
-            style={{
-              gridTemplateColumns: `repeat(${frac.parts}, minmax(0, 1fr))`,
-            }}
+            style={{ gridTemplateColumns: `repeat(${frac.parts}, minmax(0, 1fr))` }}
           >
             {Array.from({ length: frac.parts }, (_, idx) => {
               const isShaded = shadedSet.has(idx);
@@ -103,7 +81,11 @@ export function FractionLabSim({
                   key={`${frac.parts}-${idx}`}
                   type="button"
                   disabled={disabled}
-                  onClick={() => handleToggle(idx)}
+                  onClick={() => {
+                    if (!disabled) {
+                      onChange(toggleFractionSegment(frac, idx) as unknown as Record<string, unknown>);
+                    }
+                  }}
                   aria-pressed={isShaded}
                   aria-label={`Bagian ${idx + 1} dari ${frac.parts}, ${isShaded ? 'terarsir' : 'belum terarsir'}`}
                   className={`relative min-h-[76px] sm:min-h-[96px] rounded-xl border-2 flex flex-col items-center justify-center gap-1 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-1 ${motionClass} ${
@@ -125,30 +107,15 @@ export function FractionLabSim({
             })}
           </div>
         </div>
-
-        {/* Subtle visual ruler ticks for whole bar */}
-        <div className="flex justify-between px-1" aria-hidden="true">
-          {Array.from({ length: frac.parts + 1 }, (_, idx) => (
-            <span
-              key={`tick-${idx}`}
-              className={`h-2 w-px ${idx === 0 || idx === frac.parts ? 'bg-violet-500 h-3' : 'bg-slate-300'}`}
-            />
-          ))}
-        </div>
       </div>
 
-      {/* Cut & Combine controls */}
       <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 pt-1">
         <div className="sm:col-span-7 space-y-2">
           <p className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
             <Scissors className="w-3.5 h-3.5 text-violet-600" />
             <span>Potong batang menjadi bagian sama besar</span>
           </p>
-          <div
-            className="grid grid-cols-4 gap-2"
-            role="group"
-            aria-label="Pilih jumlah potongan pecahan"
-          >
+          <div className="grid grid-cols-4 gap-2" role="group" aria-label="Pilih jumlah potongan pecahan">
             {ALLOWED_FRACTION_PARTS.map((p) => {
               const active = frac.parts === p;
               return (
@@ -156,7 +123,11 @@ export function FractionLabSim({
                   key={p}
                   type="button"
                   disabled={disabled}
-                  onClick={() => handleCut(p)}
+                  onClick={() => {
+                    if (!disabled) {
+                      onChange(cutFractionBar(frac, p) as unknown as Record<string, unknown>);
+                    }
+                  }}
                   aria-pressed={active}
                   className={`min-h-[44px] px-3 py-2 rounded-xl text-sm font-bold border whitespace-nowrap ${motionClass} ${
                     active
@@ -179,7 +150,11 @@ export function FractionLabSim({
           <button
             type="button"
             disabled={disabled || !nextCombined}
-            onClick={handleCombine}
+            onClick={() => {
+              if (!disabled && nextCombined) {
+                onChange(combineFractionBar(frac) as unknown as Record<string, unknown>);
+              }
+            }}
             className={`w-full min-h-[44px] px-4 py-2 rounded-xl text-sm font-semibold border flex items-center justify-center gap-2 whitespace-nowrap ${motionClass} ${
               nextCombined && !disabled
                 ? 'bg-violet-50 text-violet-800 border-violet-300 hover:bg-violet-100 cursor-pointer'
@@ -187,11 +162,7 @@ export function FractionLabSim({
             }`}
           >
             <Merge className="w-4 h-4 shrink-0" />
-            <span>
-              {nextCombined
-                ? `Gabung jadi ${nextCombined.parts} bagian`
-                : 'Belum bisa digabung'}
-            </span>
+            <span>{nextCombined ? `Gabung jadi ${nextCombined.parts} bagian` : 'Belum bisa digabung'}</span>
           </button>
         </div>
       </div>

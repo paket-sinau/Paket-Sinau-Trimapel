@@ -1,12 +1,40 @@
-import type { ComponentType } from 'react';
+import { createElement, type ComponentType } from 'react';
 import type { LabFamilyCode, LabSubjectKey } from '../types/virtualLab';
 import {
   getMatterPhaseLabel,
   normalizeFractionState,
   normalizePhaseChangeState,
 } from '../utils/virtualLab';
+import {
+  formatIdClock,
+  formatIdNumber,
+  formatMixedNumber,
+  normalizeConversionStairsState,
+  normalizeFractionCompareState,
+  normalizeFractionKitchenState,
+  normalizeRoundingEstimateState,
+  normalizeThreeFacesState,
+  normalizeTimeDurationState,
+} from '../utils/virtualLabWave1';
 import { FractionLabSim, type VirtualLabSimProps } from '../components/labs/FractionLabSim';
 import { PhaseChangeLabSim } from '../components/labs/PhaseChangeLabSim';
+import { FractionCompareLabSim } from '../components/labs/FractionCompareLabSim';
+import { ThreeFacesGridLabSim } from '../components/labs/ThreeFacesGridLabSim';
+import { FractionKitchenLabSim } from '../components/labs/FractionKitchenLabSim';
+import { ConversionStairsSim } from '../components/labs/ConversionStairsSim';
+import { TimeDurationLabSim } from '../components/labs/TimeDurationLabSim';
+import { RoundingEstimateLabSim } from '../components/labs/RoundingEstimateLabSim';
+
+// Thin domain-configured wrappers sharing ONE ConversionStairsSim component across Bab 10, 12, 14
+function LengthStairsSim(props: VirtualLabSimProps) {
+  return createElement(ConversionStairsSim, { ...props, domain: 'length' });
+}
+function VolumeStairsSim(props: VirtualLabSimProps) {
+  return createElement(ConversionStairsSim, { ...props, domain: 'volume' });
+}
+function MassStairsSim(props: VirtualLabSimProps) {
+  return createElement(ConversionStairsSim, { ...props, domain: 'mass' });
+}
 
 export interface VirtualLabModuleDefinition {
   simKey: string;
@@ -22,14 +50,10 @@ export interface VirtualLabModuleDefinition {
 }
 
 /**
- * Registry of all implemented Virtual Lab simulation modules.
- * Wave 0 registers only two example labs:
- *   - Matematika Bab 1 (Family A): Lab Pecahan Senilai
- *   - IPAS Bab 4 (Family B/E): Lab Perubahan Wujud Zat
- * Future waves simply append entries here without changing the shell,
- * manager panel, or RPC contract.
+ * Complete registry of Virtual Lab modules (Wave 0: 2 labs + Wave 1: 8 Math labs = 10 total).
  */
 export const VIRTUAL_LAB_MODULES: ReadonlyArray<VirtualLabModuleDefinition> = [
+  // === GELOMBANG 0 (2 lab) ===
   {
     simKey: 'mtk_bab1_pecahan_senilai',
     subject: 'matematika',
@@ -37,14 +61,7 @@ export const VIRTUAL_LAB_MODULES: ReadonlyArray<VirtualLabModuleDefinition> = [
     title: 'Lab Pecahan Senilai',
     shortGoal: 'Potong, arsir, dan gabungkan batang untuk memahami pecahan yang nilainya sama.',
     families: ['A'],
-    defaultInitialState: {
-      family: 'A',
-      parts: 2,
-      shadedCount: 0,
-      shadedIndices: [],
-      combinedMode: false,
-      hasCut: false,
-    },
+    defaultInitialState: { family: 'A', parts: 2, shadedCount: 0, shadedIndices: [], combinedMode: false, hasCut: false },
     Component: FractionLabSim,
     serializeStateForSubmit: (state) => {
       const clean = normalizeFractionState(state);
@@ -95,10 +112,283 @@ export const VIRTUAL_LAB_MODULES: ReadonlyArray<VirtualLabModuleDefinition> = [
     },
     describeState: (state) => {
       const clean = normalizePhaseChangeState(state);
-      if (clean.eventCard === 'kapur_barus') {
-        return `Kartu Kapur Barus · hari ke-${clean.sublimationDays}`;
-      }
+      if (clean.eventCard === 'kapur_barus') return `Kartu Kapur Barus · hari ke-${clean.sublimationDays}`;
       return `${clean.temperatureC} °C · ${getMatterPhaseLabel(clean.phase)}`;
+    },
+  },
+
+  // === GELOMBANG 1 (8 lab Matematika) ===
+  {
+    simKey: 'mtk_bab2_timbangan_pecahan',
+    subject: 'matematika',
+    chapterOrderIndex: 2,
+    title: 'Lab Timbangan Pecahan',
+    shortGoal: 'Bandingkan dua batang pecahan, urutkan di garis bilangan, dan sederhanakan pecahan.',
+    families: ['A'],
+    defaultInitialState: {
+      family: 'A',
+      labKind: 'compare',
+      mode: 'compare',
+      partsA: 4,
+      shadedA: 3,
+      partsB: 8,
+      shadedB: 5,
+      comparisonSign: null,
+      orderItems: ['2/3', '1/2', '3/5'],
+      placedOrder: [],
+      simplifyNum: 12,
+      simplifyDen: 18,
+      answerNum: null,
+      answerDen: null,
+    },
+    Component: FractionCompareLabSim,
+    serializeStateForSubmit: (state) => {
+      const clean = normalizeFractionCompareState(state);
+      return { ...clean };
+    },
+    describeState: (state) => {
+      const clean = normalizeFractionCompareState(state);
+      if (clean.mode === 'order') return `Urutan: ${clean.placedOrder.length ? clean.placedOrder.join(' < ') : 'belum ditaruh'}`;
+      if (clean.mode === 'simplify') return `Pecahan: ${clean.simplifyNum}/${clean.simplifyDen}`;
+      return `${clean.shadedA}/${clean.partsA} ${clean.comparisonSign ?? '?'} ${clean.shadedB}/${clean.partsB}`;
+    },
+  },
+  {
+    simKey: 'mtk_bab3_tiga_wajah',
+    subject: 'matematika',
+    chapterOrderIndex: 3,
+    title: 'Lab Tiga Wajah',
+    shortGoal: 'Arsir petak 10×10 untuk melihat pecahan, desimal, dan persen berubah bersamaan.',
+    families: ['A', 'B'],
+    defaultInitialState: {
+      family: 'A/B',
+      labKind: 'three_faces',
+      mode: 'basic',
+      shadedCells: 0,
+      shadedIndices: [],
+      originalPrice: 20000,
+      discountPercent: 25,
+      decimalAnswer: null,
+      percentAnswer: null,
+      priceAnswer: null,
+    },
+    Component: ThreeFacesGridLabSim,
+    serializeStateForSubmit: (state) => {
+      const clean = normalizeThreeFacesState(state);
+      return {
+        family: 'A/B',
+        labKind: 'three_faces',
+        mode: clean.mode,
+        shadedCells: clean.shadedCells,
+        decimalAnswer: clean.decimalAnswer,
+        percentAnswer: clean.percentAnswer,
+        priceAnswer: clean.priceAnswer,
+      };
+    },
+    describeState: (state) => {
+      const clean = normalizeThreeFacesState(state);
+      return `${clean.shadedCells}/100 · ${formatIdNumber(clean.shadedCells / 100, 2)} · ${clean.shadedCells}%`;
+    },
+  },
+  {
+    simKey: 'mtk_bab5_dapur_pecahan',
+    subject: 'matematika',
+    chapterOrderIndex: 5,
+    title: 'Lab Dapur Pecahan',
+    shortGoal: 'Gabungkan gelas takar, bagi pizza rata ke piring, dan tunjukkan pecahan lebih dari 1 utuh.',
+    families: ['A'],
+    defaultInitialState: {
+      family: 'A',
+      labKind: 'kitchen',
+      mode: 'add',
+      denominator: 4,
+      wholeCount: 1,
+      shadedCount: 0,
+      pouredCombined: false,
+      plateCounts: [],
+      answerNum: null,
+      answerDen: null,
+    },
+    Component: FractionKitchenLabSim,
+    serializeStateForSubmit: (state) => {
+      const clean = normalizeFractionKitchenState(state);
+      return { ...clean };
+    },
+    describeState: (state) => {
+      const clean = normalizeFractionKitchenState(state);
+      if (clean.mode === 'divide') return `Piring: ${clean.plateCounts.join(' - ')}`;
+      if (clean.mode === 'multiply') {
+        return clean.shadedCount > clean.denominator
+          ? `${clean.shadedCount}/${clean.denominator} (${formatMixedNumber(clean.shadedCount, clean.denominator)})`
+          : `${clean.shadedCount}/${clean.denominator}`;
+      }
+      return clean.pouredCombined ? 'Gelas digabung: 3/4' : 'Belum dituang gabung';
+    },
+  },
+  {
+    simKey: 'mtk_bab10_tangga_panjang',
+    subject: 'matematika',
+    chapterOrderIndex: 10,
+    title: 'Lab Tangga Panjang',
+    shortGoal: 'Naik-turun tangga km sampai mm untuk melihat koma bergeser ×10 atau ÷10.',
+    families: ['B'],
+    defaultInitialState: {
+      family: 'B',
+      labKind: 'stairs',
+      domain: 'length',
+      mode: 'single',
+      baseValue: 2.5,
+      currentUnit: 'km',
+      currentValue: 2.5,
+      bridgeActive: false,
+      bridgeTargetUnit: null,
+      specialCardActive: null,
+      answerValue: null,
+      answerUnit: 'm',
+    },
+    Component: LengthStairsSim,
+    serializeStateForSubmit: (state) => {
+      const clean = normalizeConversionStairsState(state, 'length');
+      return { ...clean };
+    },
+    describeState: (state) => {
+      const clean = normalizeConversionStairsState(state, 'length');
+      return `${formatIdNumber(clean.currentValue, 4)} ${clean.currentUnit}`;
+    },
+  },
+  {
+    simKey: 'mtk_bab12_tangga_liter',
+    subject: 'matematika',
+    chapterOrderIndex: 12,
+    title: 'Lab Tangga Liter',
+    shortGoal: 'Ubah satuan isi kl sampai ml serta gunakan jembatan 1 liter = 1 dm³ dan 1 ml = 1 cm³.',
+    families: ['B'],
+    defaultInitialState: {
+      family: 'B',
+      labKind: 'stairs',
+      domain: 'volume',
+      mode: 'single',
+      baseValue: 3,
+      currentUnit: 'l',
+      currentValue: 3,
+      bridgeActive: false,
+      bridgeTargetUnit: null,
+      specialCardActive: null,
+      answerValue: null,
+      answerUnit: 'ml',
+    },
+    Component: VolumeStairsSim,
+    serializeStateForSubmit: (state) => {
+      const clean = normalizeConversionStairsState(state, 'volume');
+      return { ...clean };
+    },
+    describeState: (state) => {
+      const clean = normalizeConversionStairsState(state, 'volume');
+      const unit = clean.bridgeActive && clean.bridgeTargetUnit ? clean.bridgeTargetUnit : clean.currentUnit;
+      return `${formatIdNumber(clean.currentValue, 4)} ${unit}`;
+    },
+  },
+  {
+    simKey: 'mtk_bab14_tangga_berat',
+    subject: 'matematika',
+    chapterOrderIndex: 14,
+    title: 'Lab Tangga Berat',
+    shortGoal: 'Naik-turun tangga kg sampai mg serta tukar kartu ton, kuintal, ons, dan pon.',
+    families: ['B'],
+    defaultInitialState: {
+      family: 'B',
+      labKind: 'stairs',
+      domain: 'mass',
+      mode: 'single',
+      baseValue: 2,
+      currentUnit: 'kg',
+      currentValue: 2,
+      bridgeActive: false,
+      bridgeTargetUnit: null,
+      specialCardActive: null,
+      answerValue: null,
+      answerUnit: 'ons',
+    },
+    Component: MassStairsSim,
+    serializeStateForSubmit: (state) => {
+      const clean = normalizeConversionStairsState(state, 'mass');
+      return { ...clean };
+    },
+    describeState: (state) => {
+      const clean = normalizeConversionStairsState(state, 'mass');
+      return `${formatIdNumber(clean.currentValue, 4)} ${clean.currentUnit}${clean.specialCardActive ? ` (${clean.specialCardActive})` : ''}`;
+    },
+  },
+  {
+    simKey: 'mtk_bab16_tangga_waktu',
+    subject: 'matematika',
+    chapterOrderIndex: 16,
+    title: 'Lab Tangga Waktu & Durasi',
+    shortGoal: 'Ubah satuan waktu (×60, ×24, ×7) dan hitung lama kegiatan dengan format jam Indonesia.',
+    families: ['B'],
+    defaultInitialState: {
+      family: 'B',
+      labKind: 'time',
+      mode: 'convert_hm',
+      startMinutes: 500,
+      endMinutes: 545,
+      currentUnit: 'menit',
+      currentValue: 0,
+      answerValue: null,
+      answerUnit: 'menit',
+    },
+    Component: TimeDurationLabSim,
+    serializeStateForSubmit: (state) => {
+      const clean = normalizeTimeDurationState(state);
+      return { ...clean };
+    },
+    describeState: (state) => {
+      const clean = normalizeTimeDurationState(state);
+      if (clean.mode === 'duration') {
+        return `${formatIdClock(clean.startMinutes)}–${formatIdClock(clean.endMinutes)} (${Math.max(0, clean.endMinutes - clean.startMinutes)} menit)`;
+      }
+      return `${clean.currentValue} ${clean.currentUnit}`;
+    },
+  },
+  {
+    simKey: 'mtk_bab21_kira_kira',
+    subject: 'matematika',
+    chapterOrderIndex: 21,
+    title: 'Lab Kira-Kira',
+    shortGoal: 'Bulatkan angka di garis bilangan, baca jarum timbangan, dan taksir total belanja.',
+    families: ['B', 'C'],
+    defaultInitialState: {
+      family: 'B/C',
+      labKind: 'rounding',
+      mode: 'round_number',
+      rawValue: 47,
+      place: 10,
+      selectedPosition: 47,
+      answerValue: null,
+    },
+    Component: RoundingEstimateLabSim,
+    serializeStateForSubmit: (state) => {
+      const clean = normalizeRoundingEstimateState(state);
+      return {
+        family: 'B/C',
+        labKind: 'rounding',
+        mode: clean.mode,
+        rawValue: clean.rawValue,
+        place: clean.place,
+        selectedPosition: clean.selectedPosition,
+        scaleWeightKg: clean.scaleWeightKg,
+        answerValue: clean.answerValue,
+      };
+    },
+    describeState: (state) => {
+      const clean = normalizeRoundingEstimateState(state);
+      if (clean.mode === 'grocery_estimate') {
+        return clean.answerValue !== null ? `Taksiran Rp${formatIdNumber(clean.answerValue)}` : 'Belum menaksir';
+      }
+      if (clean.mode === 'scale_estimate') {
+        return clean.answerValue !== null ? `Taksiran ${formatIdNumber(clean.answerValue, 1)} kg` : 'Amati jarum timbangan';
+      }
+      return `Posisi ${formatIdNumber(clean.selectedPosition, 1)}`;
     },
   },
 ];

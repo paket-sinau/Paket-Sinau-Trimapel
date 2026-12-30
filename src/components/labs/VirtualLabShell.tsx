@@ -123,7 +123,6 @@ export function VirtualLabShell({
     return () => mq.removeEventListener?.('change', handler);
   }, [prefs.reduceMotion]);
 
-  // Reset sim stage cleanly whenever switching task
   useEffect(() => {
     if (!activeTask) return;
     const prog = progressMap[activeTask.id];
@@ -159,9 +158,7 @@ export function VirtualLabShell({
 
   const handleReset = () => {
     setSimState(cloneState(activeTask.initialState, module.defaultInitialState));
-    if (!isActiveTaskDone) {
-      setFeedback(null);
-    }
+    if (!isActiveTaskDone) setFeedback(null);
   };
 
   const handleCheck = async () => {
@@ -218,12 +215,6 @@ export function VirtualLabShell({
     }
   };
 
-  const goToNextTask = () => {
-    if (activeTaskIndex < tasks.length - 1) {
-      setActiveTaskIndex((idx) => idx + 1);
-    }
-  };
-
   const hasNextTask = activeTaskIndex < tasks.length - 1;
   const liveReadout = module.describeState(simState);
 
@@ -232,7 +223,6 @@ export function VirtualLabShell({
       aria-labelledby="virtual-lab-heading"
       className={`rounded-3xl border ${styles.surfaceBorder} bg-white shadow-sm overflow-hidden`}
     >
-      {/* Header */}
       <div className={`bg-gradient-to-r ${styles.headerBg} px-5 sm:px-7 py-5 border-b border-slate-100`}>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-start gap-3.5 min-w-0">
@@ -251,7 +241,6 @@ export function VirtualLabShell({
               </p>
             </div>
           </div>
-
           <div className="text-left sm:text-right shrink-0">
             <p className="text-xs font-semibold text-slate-500">Progres tugas</p>
             <p className="font-display text-lg font-bold text-slate-900 tabular-nums">
@@ -259,8 +248,6 @@ export function VirtualLabShell({
             </p>
           </div>
         </div>
-
-        {/* Clean thin progress bar */}
         <div className="mt-4 h-2 rounded-full bg-slate-200/80 overflow-hidden" aria-hidden="true">
           <div
             className={`h-full rounded-full ${styles.progressBar} ${
@@ -271,17 +258,13 @@ export function VirtualLabShell({
         </div>
       </div>
 
-      {/* Main 2-Zone Sandbox Body */}
       <div className="grid grid-cols-1 lg:grid-cols-12">
-        {/* Left / Top Zone: Large Interactive Stage */}
         <div className="lg:col-span-7 p-5 sm:p-7 border-b lg:border-b-0 lg:border-r border-slate-100 flex flex-col justify-between gap-6">
           <SimComponent
             state={simState}
             onChange={(next) => {
               setSimState(next);
-              if (feedback?.kind === 'wrong' || feedback?.kind === 'error') {
-                setFeedback(null);
-              }
+              if (feedback?.kind === 'wrong' || feedback?.kind === 'error') setFeedback(null);
             }}
             choices={activeTask.choices}
             disabled={submitting}
@@ -289,7 +272,6 @@ export function VirtualLabShell({
             subject={subject}
           />
 
-          {/* Bottom stage action bar */}
           <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
             <p className="text-xs text-slate-500 font-medium" aria-live="polite">
               Keadaan saat ini: <span className="text-slate-800 font-semibold">{liveReadout}</span>
@@ -326,9 +308,7 @@ export function VirtualLabShell({
           </div>
         </div>
 
-        {/* Right / Bottom Zone: Sequential Task Deck + Feedback */}
         <div className="lg:col-span-5 p-5 sm:p-6 bg-slate-50/50 space-y-5">
-          {/* Task step selector */}
           <div className="space-y-2">
             <p className="text-xs font-semibold text-slate-600">Daftar tugas berurutan</p>
             <div className="space-y-2" role="tablist" aria-label="Pilih tugas laboratorium">
@@ -354,11 +334,7 @@ export function VirtualLabShell({
                     <div className="flex items-center gap-2.5 min-w-0">
                       <span
                         className={`w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center shrink-0 tabular-nums ${
-                          done
-                            ? 'bg-emerald-600 text-white'
-                            : active
-                              ? styles.iconBg
-                              : 'bg-slate-200 text-slate-700'
+                          done ? 'bg-emerald-600 text-white' : active ? styles.iconBg : 'bg-slate-200 text-slate-700'
                         }`}
                       >
                         {done ? '✓' : idx + 1}
@@ -374,21 +350,15 @@ export function VirtualLabShell({
             </div>
           </div>
 
-          {/* Active task instruction */}
           <div className="rounded-2xl bg-white border border-slate-200 p-4 space-y-2">
             <p className="text-xs font-semibold text-slate-500 tabular-nums">
               Tugas {activeTaskIndex + 1} dari {tasks.length}
-              {activeProgress?.attemptsCount
-                ? ` · ${activeProgress.attemptsCount} percobaan`
-                : ''}
+              {activeProgress?.attemptsCount ? ` · ${activeProgress.attemptsCount} percobaan` : ''}
             </p>
-            <h4 className="font-display text-base font-bold text-slate-900">
-              {activeTask.title}
-            </h4>
+            <h4 className="font-display text-base font-bold text-slate-900">{activeTask.title}</h4>
             <p className="text-sm text-slate-700 leading-relaxed">{activeTask.instruction}</p>
           </div>
 
-          {/* Feedback & Explanation (shown ONLY after submit) */}
           {feedback && (
             <div
               role="status"
@@ -414,14 +384,10 @@ export function VirtualLabShell({
                 <div className="space-y-1.5 min-w-0">
                   <p className="text-sm font-bold">{feedback.message}</p>
                   {feedback.kind === 'wrong' && feedback.hint && (
-                    <p className="text-xs leading-relaxed text-amber-900">
-                      Petunjuk: {feedback.hint}
-                    </p>
+                    <p className="text-xs leading-relaxed text-amber-900">Petunjuk: {feedback.hint}</p>
                   )}
                   {feedback.kind === 'correct' && feedback.explanation && (
-                    <p className="text-xs leading-relaxed text-emerald-900">
-                      {feedback.explanation}
-                    </p>
+                    <p className="text-xs leading-relaxed text-emerald-900">{feedback.explanation}</p>
                   )}
                 </div>
               </div>
@@ -430,7 +396,7 @@ export function VirtualLabShell({
                 <div className="pt-2">
                   <button
                     type="button"
-                    onClick={goToNextTask}
+                    onClick={() => setActiveTaskIndex((idx) => idx + 1)}
                     className="min-h-[40px] px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <span>Tugas berikutnya</span>
@@ -441,7 +407,6 @@ export function VirtualLabShell({
             </div>
           )}
 
-          {/* Completion summary banner */}
           {labCompleted && (
             <div className="rounded-2xl bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-200 p-4 space-y-2.5">
               <div className="flex items-center gap-2.5">
@@ -449,9 +414,7 @@ export function VirtualLabShell({
                   <Award className="w-5 h-5" />
                 </div>
                 <div>
-                  <p className="font-display text-base font-bold text-emerald-950">
-                    Semua tugas lab tuntas
-                  </p>
+                  <p className="font-display text-base font-bold text-emerald-950">Semua tugas lab tuntas</p>
                   <p className="text-xs text-emerald-800">
                     Hebat! Kamu sudah menyelesaikan {tasks.length} percobaan di bab ini.
                   </p>

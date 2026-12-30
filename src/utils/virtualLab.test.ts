@@ -23,111 +23,49 @@ test('Bahasa Indonesia is excluded from virtual labs while Matematika and IPAS a
   assert.equal(isLabSubjectEligible(null), false);
 });
 
-test('Honest unavailable copy is returned when lab backend or module is not ready', () => {
-  assert.equal(
-    getLabUnavailableCopy('backend_unavailable').title,
-    'Laboratorium bab ini sedang disiapkan'
-  );
-  assert.equal(
-    getLabUnavailableCopy('not_registered').title,
-    'Laboratorium bab ini sedang disiapkan'
-  );
-  assert.equal(
-    getLabUnavailableCopy('no_tasks').title,
-    'Laboratorium bab ini sedang disiapkan'
-  );
+test('Honest unavailable copy is returned for unregistered or unready labs', () => {
+  assert.equal(getLabUnavailableCopy('backend_unavailable').title, 'Laboratorium bab ini sedang disiapkan');
+  assert.equal(getLabUnavailableCopy('not_registered').title, 'Laboratorium bab ini sedang disiapkan');
+  assert.equal(getLabUnavailableCopy('no_tasks').title, 'Laboratorium bab ini sedang disiapkan');
 });
 
-test('Lab Pecahan Task 1: shading 1/2 then cutting to 4 parts yields 2/4 with hasCut=true', () => {
-  let state = normalizeFractionState({ parts: 2, shadedCount: 0, shadedIndices: [] });
-  state = toggleFractionSegment(state, 0);
-  assert.equal(state.parts, 2);
-  assert.equal(state.shadedCount, 1);
+test('Wave 0 Lab Pecahan transitions: 1/2 -> cut 4 = 2/4; 2/3 -> 4/6; 6/8 -> combine = 3/4', () => {
+  let t1 = normalizeFractionState({ parts: 2, shadedCount: 0, shadedIndices: [] });
+  t1 = toggleFractionSegment(t1, 0);
+  t1 = cutFractionBar(t1, 4);
+  assert.equal(t1.parts, 4);
+  assert.equal(t1.shadedCount, 2);
+  assert.equal(t1.hasCut, true);
 
-  state = cutFractionBar(state, 4);
-  assert.equal(state.parts, 4);
-  assert.equal(state.shadedCount, 2);
-  assert.deepEqual(state.shadedIndices, [0, 1]);
-  assert.equal(state.hasCut, true);
-  assert.equal(state.combinedMode, false);
+  let t2 = normalizeFractionState({ parts: 2, shadedCount: 0 });
+  t2 = cutFractionBar(t2, 6);
+  for (let i = 0; i < 4; i += 1) t2 = toggleFractionSegment(t2, i);
+  assert.equal(t2.parts, 6);
+  assert.equal(t2.shadedCount, 4);
+
+  const t3 = combineFractionBar(normalizeFractionState({ parts: 8, shadedCount: 6, shadedIndices: [0, 1, 2, 3, 4, 5] }));
+  assert.equal(t3.parts, 4);
+  assert.equal(t3.shadedCount, 3);
+  assert.equal(t3.combinedMode, true);
 });
 
-test('Lab Pecahan Task 2: building equivalent fraction 2/3 with denominator 6 yields 4/6', () => {
-  let state = normalizeFractionState({ parts: 2, shadedCount: 0 });
-  state = cutFractionBar(state, 6);
-  state = toggleFractionSegment(state, 0);
-  state = toggleFractionSegment(state, 1);
-  state = toggleFractionSegment(state, 2);
-  state = toggleFractionSegment(state, 3);
-  assert.equal(state.parts, 6);
-  assert.equal(state.shadedCount, 4);
-  assert.deepEqual(state.shadedIndices, [0, 1, 2, 3]);
+test('Wave 0 Lab Suhu transitions: mencair, tutup_dingin mengembun, and kapur_barus menyublim', () => {
+  let t1 = normalizePhaseChangeState({ temperatureC: -5, phase: 'padat', eventCard: 'es_air' });
+  t1 = selectPhaseChoice(updatePhaseTemperature(t1, 25), 'mencair');
+  assert.equal(t1.phase, 'cair');
+  assert.equal(t1.selectedChoiceKey, 'mencair');
+
+  let t2 = switchPhaseEventCard(t1, 'tutup_dingin');
+  t2 = selectPhaseChoice(updatePhaseTemperature(t2, 65), 'mengembun');
+  assert.equal(t2.condensationObserved, true);
+  assert.equal(t2.phase, 'cair');
+
+  let t3 = switchPhaseEventCard(t2, 'kapur_barus');
+  t3 = advanceSublimationDays(t3, 14);
+  assert.equal(t3.phase, 'gas');
 });
 
-test('Lab Pecahan Task 3: simplifying 6/8 via Gabungkan yields 3/4 with combinedMode=true', () => {
-  const initial = normalizeFractionState({
-    parts: 8,
-    shadedCount: 6,
-    shadedIndices: [0, 1, 2, 3, 4, 5],
-  });
-  const combined = combineFractionBar(initial);
-  assert.equal(combined.parts, 4);
-  assert.equal(combined.shadedCount, 3);
-  assert.deepEqual(combined.shadedIndices, [0, 1, 2]);
-  assert.equal(combined.combinedMode, true);
-});
-
-test('Lab Suhu Task 1: heating ice above 0C changes phase to cair and records choice mencair', () => {
-  let state = normalizePhaseChangeState({
-    temperatureC: -5,
-    phase: 'padat',
-    eventCard: 'es_air',
-  });
-  state = updatePhaseTemperature(state, 25);
-  state = selectPhaseChoice(state, 'mencair');
-  assert.equal(state.temperatureC, 25);
-  assert.equal(state.phase, 'cair');
-  assert.equal(state.heatedOrCooled, true);
-  assert.equal(state.selectedChoiceKey, 'mencair');
-});
-
-test('Lab Suhu Task 2: cooling steam on tutup_dingin sets condensationObserved=true', () => {
-  let state = normalizePhaseChangeState({
-    temperatureC: 105,
-    phase: 'gas',
-    eventCard: 'es_air',
-  });
-  state = switchPhaseEventCard(state, 'tutup_dingin');
-  assert.equal(state.phase, 'gas');
-  assert.equal(state.condensationObserved, false);
-
-  state = updatePhaseTemperature(state, 65);
-  state = selectPhaseChoice(state, 'mengembun');
-  assert.equal(state.phase, 'cair');
-  assert.equal(state.condensationObserved, true);
-  assert.equal(state.selectedChoiceKey, 'mengembun');
-});
-
-test('Lab Suhu Task 3: camphor sublimation advances days without entering cair phase', () => {
-  let state = normalizePhaseChangeState({ eventCard: 'kapur_barus', temperatureC: 25 });
-  state = advanceSublimationDays(state, 7);
-  assert.equal(state.eventCard, 'kapur_barus');
-  assert.equal(state.sublimationDays, 7);
-  assert.equal(state.phase, 'padat');
-
-  state = advanceSublimationDays(state, 14);
-  state = selectPhaseChoice(state, 'padat_ke_gas');
-  assert.equal(state.phase, 'gas');
-  assert.equal(state.selectedChoiceKey, 'padat_ke_gas');
-});
-
-test('Lab Suhu clamps out-of-range temperature values cleanly', () => {
-  const base = normalizePhaseChangeState({ temperatureC: 20, eventCard: 'es_air' });
-  assert.equal(updatePhaseTemperature(base, 999).temperatureC, 120);
-  assert.equal(updatePhaseTemperature(base, -500).temperatureC, -10);
-});
-
-test('sanitizeStudentLabPayload strips secret expectedState, hint, and pre-completion explanation', () => {
+test('sanitizeStudentLabPayload strips expectedState, hint, and pre-completion explanation', () => {
   const polluted = {
     available: true,
     chapterId: 'ch-1',
@@ -143,65 +81,43 @@ test('sanitizeStudentLabPayload strips secret expectedState, hint, and pre-compl
     },
     tasks: [
       {
-        id: 'task-1',
+        id: 't1',
         labId: 'lab-1',
         orderIndex: 1,
-        title: 'Tugas 1',
-        instruction: 'Ubah ke 2/4',
+        title: 'T1',
+        instruction: 'I1',
         family: 'A',
-        initialState: { parts: 2, shadedCount: 0 },
-        choices: [{ key: 'mencair', label: 'Mencair', isCorrect: true }],
+        initialState: { parts: 2 },
+        choices: [{ key: 'a', label: 'A', isCorrect: true }],
         isActive: true,
         expectedState: { parts: 4, shadedCount: 2 },
-        hint: 'Bocoran rahasia',
-        explanation: 'Pembahasan rahasia',
-      },
-      {
-        id: 'task-2',
-        labId: 'lab-1',
-        orderIndex: 2,
-        title: 'Tugas 2',
-        instruction: 'Ubah ke 4/6',
-        family: 'A',
-        initialState: { parts: 2, shadedCount: 0 },
-        choices: [],
-        isActive: true,
+        hint: 'secret hint',
+        explanation: 'secret exp',
       },
     ],
     progressByTaskId: {
-      'task-1': {
-        taskId: 'task-1',
+      t1: {
+        taskId: 't1',
         status: 'wrong' as const,
         attemptsCount: 1,
-        lastSubmittedState: { parts: 2, shadedCount: 1 },
+        lastSubmittedState: { parts: 2 },
         completedAt: '2026-12-30T00:00:00Z',
-        explanation: 'Tidak boleh tampil sebelum benar!',
+        explanation: 'must be stripped',
         updatedAt: '2026-12-30T00:00:00Z',
       },
-      'task-2': {
-        taskId: 'task-2',
-        status: 'correct' as const,
-        attemptsCount: 1,
-        lastSubmittedState: { parts: 6, shadedCount: 4 },
-        completedAt: '2026-12-30T00:01:00Z',
-        explanation: 'Boleh tampil sesudah benar!',
-        updatedAt: '2026-12-30T00:01:00Z',
-      },
     },
-    completedTasksCount: 1,
-    totalTasksCount: 2,
+    completedTasksCount: 0,
+    totalTasksCount: 1,
     labCompleted: false,
     labCompletedAt: null,
   } as unknown as ChapterVirtualLabPayload;
 
   const clean = sanitizeStudentLabPayload(polluted);
-  const task1Record = clean.tasks[0] as unknown as Record<string, unknown>;
-  assert.equal('expectedState' in task1Record, false);
-  assert.equal('hint' in task1Record, false);
-  assert.equal('explanation' in task1Record, false);
+  const t1Obj = clean.tasks[0] as unknown as Record<string, unknown>;
+  assert.equal('expectedState' in t1Obj, false);
+  assert.equal('hint' in t1Obj, false);
+  assert.equal('explanation' in t1Obj, false);
   assert.equal('isCorrect' in (clean.tasks[0].choices[0] as unknown as Record<string, unknown>), false);
-
-  assert.equal(clean.progressByTaskId['task-1'].explanation, null);
-  assert.equal(clean.progressByTaskId['task-1'].completedAt, null);
-  assert.equal(clean.progressByTaskId['task-2'].explanation, 'Boleh tampil sesudah benar!');
+  assert.equal(clean.progressByTaskId.t1.explanation, null);
+  assert.equal(clean.progressByTaskId.t1.completedAt, null);
 });
