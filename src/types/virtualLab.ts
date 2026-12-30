@@ -135,6 +135,85 @@ export interface RoundingEstimateLabState {
   answerValue: number | null;
 }
 
+/** Family C — Lab Penggaris (Matematika Bab 9). */
+export interface RulerLabState {
+  family: 'C';
+  labKind: 'ruler';
+  mode: 'measure' | 'measure_offset' | 'choose_tool_and_measure';
+  objectLabel: string;
+  objectStartCm: number;
+  objectLengthCm: number;
+  objectEndCm: number;
+  maxScale: number;
+  unit: 'cm' | 'm';
+  selectedToolKey: string | null;
+  answerValue: number | null;
+}
+
+/** Family C — Lab Gelas Ukur (Matematika Bab 11). */
+export interface CylinderLabState {
+  family: 'C';
+  labKind: 'cylinder';
+  mode: 'pour' | 'read' | 'compare_containers';
+  maxVolumeMl: number;
+  volumeMl: number;
+  unit: 'ml';
+  readOnlyLiquid: boolean;
+  containerAMl: number;
+  containerBMl: number;
+  pouredA: boolean;
+  pouredB: boolean;
+  activeContainer: 'A' | 'B' | null;
+  selectedChoiceKey: string | null;
+  answerValue: number | null;
+}
+
+/** Family C — Lab Neraca (Matematika Bab 13). */
+export interface BalanceLabState {
+  family: 'C';
+  labKind: 'balance';
+  mode: 'balance' | 'balance_equation' | 'choose_tool';
+  objectLabel: string;
+  objectMassG: number;
+  leftExtraG: number;
+  rightWeights: number[];
+  unit: 'g' | 'kg';
+  selectedChoiceKey: string | null;
+  answerValue: number | null;
+}
+
+/** Family C — Lab Jam Jarum (Matematika Bab 15). */
+export interface ClockLabState {
+  family: 'C';
+  labKind: 'clock';
+  mode: 'set_time' | 'read_24h' | 'full_rotation';
+  startTotalMinutes: number;
+  totalMinutes: number;
+  isAfternoon: boolean;
+  fixedTime: boolean;
+  minuteDelta: number;
+  unit: 'menit' | 'jam';
+  timeAnswer24: string;
+  selectedChoiceKey: string | null;
+}
+
+export type AngleTypeKey = 'lancip' | 'siku_siku' | 'tumpul';
+
+/** Family C — Lab Busur Derajat (Matematika Bab 20). */
+export interface ProtractorLabState {
+  family: 'C';
+  labKind: 'protractor';
+  mode: 'build_angle' | 'measure_angle' | 'supplementary_pair';
+  angleDeg: number;
+  givenAngleDeg: number;
+  fixedTargetAngle: boolean;
+  protractorPlaced: boolean;
+  protractorRotationDeg: number;
+  unit: 'derajat';
+  selectedAngleType: AngleTypeKey | null;
+  answerValue: number | null;
+}
+
 export type VirtualLabStatePayload =
   | FractionLabState
   | PhaseChangeLabState
@@ -144,6 +223,11 @@ export type VirtualLabStatePayload =
   | ConversionStairsLabState
   | TimeDurationLabState
   | RoundingEstimateLabState
+  | RulerLabState
+  | CylinderLabState
+  | BalanceLabState
+  | ClockLabState
+  | ProtractorLabState
   | Record<string, unknown>;
 
 export interface StudentLabTask {

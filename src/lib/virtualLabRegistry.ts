@@ -16,6 +16,17 @@ import {
   normalizeThreeFacesState,
   normalizeTimeDurationState,
 } from '../utils/virtualLabWave1';
+import {
+  formatClockIndonesian12,
+  formatClockIndonesian24,
+  getAngleTypeLabel,
+  normalizeBalanceState,
+  normalizeClockState,
+  normalizeCylinderState,
+  normalizeProtractorState,
+  normalizeRulerState,
+  sumBalanceWeights,
+} from '../utils/virtualLabWave2';
 import { FractionLabSim, type VirtualLabSimProps } from '../components/labs/FractionLabSim';
 import { PhaseChangeLabSim } from '../components/labs/PhaseChangeLabSim';
 import { FractionCompareLabSim } from '../components/labs/FractionCompareLabSim';
@@ -24,6 +35,11 @@ import { FractionKitchenLabSim } from '../components/labs/FractionKitchenLabSim'
 import { ConversionStairsSim } from '../components/labs/ConversionStairsSim';
 import { TimeDurationLabSim } from '../components/labs/TimeDurationLabSim';
 import { RoundingEstimateLabSim } from '../components/labs/RoundingEstimateLabSim';
+import { RulerLabSim } from '../components/labs/RulerLabSim';
+import { GraduatedCylinderLabSim } from '../components/labs/GraduatedCylinderLabSim';
+import { BalanceScaleLabSim } from '../components/labs/BalanceScaleLabSim';
+import { AnalogClockLabSim } from '../components/labs/AnalogClockLabSim';
+import { ProtractorAngleLabSim } from '../components/labs/ProtractorAngleLabSim';
 
 // Thin domain-configured wrappers sharing ONE ConversionStairsSim component across Bab 10, 12, 14
 function LengthStairsSim(props: VirtualLabSimProps) {
@@ -50,7 +66,7 @@ export interface VirtualLabModuleDefinition {
 }
 
 /**
- * Complete registry of Virtual Lab modules (Wave 0: 2 labs + Wave 1: 8 Math labs = 10 total).
+ * Complete registry of Virtual Lab modules (Wave 0: 2 + Wave 1: 8 + Wave 2: 5 = 15 total).
  */
 export const VIRTUAL_LAB_MODULES: ReadonlyArray<VirtualLabModuleDefinition> = [
   // === GELOMBANG 0 (2 lab) ===
@@ -389,6 +405,218 @@ export const VIRTUAL_LAB_MODULES: ReadonlyArray<VirtualLabModuleDefinition> = [
         return clean.answerValue !== null ? `Taksiran ${formatIdNumber(clean.answerValue, 1)} kg` : 'Amati jarum timbangan';
       }
       return `Posisi ${formatIdNumber(clean.selectedPosition, 1)}`;
+    },
+  },
+
+  // === GELOMBANG 2 (5 lab Matematika keluarga C — Alat Ukur Interaktif) ===
+  {
+    simKey: 'mtk_bab9_lab_penggaris',
+    subject: 'matematika',
+    chapterOrderIndex: 9,
+    title: 'Lab Penggaris',
+    shortGoal: 'Geser benda di penggaris, baca kedua ujung skala, dan pilih alat ukur panjang yang tepat.',
+    families: ['C'],
+    defaultInitialState: {
+      family: 'C',
+      labKind: 'ruler',
+      mode: 'measure',
+      objectLabel: 'Pensil',
+      objectStartCm: 0,
+      objectLengthCm: 12,
+      objectEndCm: 12,
+      maxScale: 20,
+      unit: 'cm',
+      selectedToolKey: null,
+      answerValue: null,
+    },
+    Component: RulerLabSim,
+    serializeStateForSubmit: (state) => {
+      const clean = normalizeRulerState(state);
+      return {
+        family: 'C',
+        labKind: 'ruler',
+        mode: clean.mode,
+        objectStartCm: clean.objectStartCm,
+        objectEndCm: clean.objectEndCm,
+        maxScale: clean.maxScale,
+        unit: clean.unit,
+        selectedToolKey: clean.selectedToolKey,
+        answerValue: clean.answerValue,
+      };
+    },
+    describeState: (state) => {
+      const clean = normalizeRulerState(state);
+      return `${formatIdNumber(clean.objectStartCm, 1)}–${formatIdNumber(clean.objectEndCm, 1)} ${clean.unit}`;
+    },
+  },
+  {
+    simKey: 'mtk_bab11_lab_gelas_ukur',
+    subject: 'matematika',
+    chapterOrderIndex: 11,
+    title: 'Lab Gelas Ukur',
+    shortGoal: 'Tuang cairan, baca permukaan meniskus sejajar mata, dan buktikan isi dua wadah.',
+    families: ['C'],
+    defaultInitialState: {
+      family: 'C',
+      labKind: 'cylinder',
+      mode: 'pour',
+      maxVolumeMl: 500,
+      volumeMl: 0,
+      unit: 'ml',
+      readOnlyLiquid: false,
+      containerAMl: 400,
+      containerBMl: 650,
+      pouredA: false,
+      pouredB: false,
+      activeContainer: null,
+      selectedChoiceKey: null,
+      answerValue: null,
+    },
+    Component: GraduatedCylinderLabSim,
+    serializeStateForSubmit: (state) => {
+      const clean = normalizeCylinderState(state);
+      return {
+        family: 'C',
+        labKind: 'cylinder',
+        mode: clean.mode,
+        maxVolumeMl: clean.maxVolumeMl,
+        volumeMl: clean.volumeMl,
+        unit: clean.unit,
+        pouredA: clean.pouredA,
+        pouredB: clean.pouredB,
+        selectedChoiceKey: clean.selectedChoiceKey,
+        answerValue: clean.answerValue,
+      };
+    },
+    describeState: (state) => {
+      const clean = normalizeCylinderState(state);
+      if (clean.mode === 'compare_containers') {
+        return `Bukti: A ${clean.pouredA ? '✓' : '—'} · B ${clean.pouredB ? '✓' : '—'}`;
+      }
+      return `${formatIdNumber(clean.volumeMl, 0)} ml`;
+    },
+  },
+  {
+    simKey: 'mtk_bab13_lab_neraca',
+    subject: 'matematika',
+    chapterOrderIndex: 13,
+    title: 'Lab Neraca',
+    shortGoal: 'Seimbangkan neraca dua lengan dengan anak timbangan dan pilih alat ukur berat yang tepat.',
+    families: ['C'],
+    defaultInitialState: {
+      family: 'C',
+      labKind: 'balance',
+      mode: 'balance',
+      objectLabel: 'Benda Misteri',
+      objectMassG: 350,
+      leftExtraG: 0,
+      rightWeights: [],
+      unit: 'g',
+      selectedChoiceKey: null,
+      answerValue: null,
+    },
+    Component: BalanceScaleLabSim,
+    serializeStateForSubmit: (state) => {
+      const clean = normalizeBalanceState(state);
+      return {
+        family: 'C',
+        labKind: 'balance',
+        mode: clean.mode,
+        objectMassG: clean.objectMassG,
+        leftExtraG: clean.leftExtraG,
+        rightWeights: clean.rightWeights,
+        unit: clean.unit,
+        selectedChoiceKey: clean.selectedChoiceKey,
+        answerValue: clean.answerValue,
+      };
+    },
+    describeState: (state) => {
+      const clean = normalizeBalanceState(state);
+      if (clean.mode === 'choose_tool') return clean.selectedChoiceKey ?? 'Belum pilih alat';
+      return `${formatIdNumber(sumBalanceWeights(clean.rightWeights), 0)} g di kanan`;
+    },
+  },
+  {
+    simKey: 'mtk_bab15_lab_jam_jarum',
+    subject: 'matematika',
+    chapterOrderIndex: 15,
+    title: 'Lab Jam Jarum',
+    shortGoal: 'Seret jarum jam dan menit yang bergerak proporsional serta baca format 24 jam Indonesia.',
+    families: ['C'],
+    defaultInitialState: {
+      family: 'C',
+      labKind: 'clock',
+      mode: 'set_time',
+      startTotalMinutes: 360,
+      totalMinutes: 360,
+      isAfternoon: false,
+      fixedTime: false,
+      minuteDelta: 0,
+      unit: 'menit',
+      timeAnswer24: '',
+      selectedChoiceKey: null,
+    },
+    Component: AnalogClockLabSim,
+    serializeStateForSubmit: (state) => {
+      const clean = normalizeClockState(state);
+      return {
+        family: 'C',
+        labKind: 'clock',
+        mode: clean.mode,
+        startTotalMinutes: clean.startTotalMinutes,
+        totalMinutes: clean.totalMinutes,
+        minuteDelta: clean.minuteDelta,
+        unit: clean.unit,
+        timeAnswer24: clean.timeAnswer24.trim(),
+        selectedChoiceKey: clean.selectedChoiceKey,
+      };
+    },
+    describeState: (state) => {
+      const clean = normalizeClockState(state);
+      if (clean.mode === 'read_24h') return formatClockIndonesian12(clean.totalMinutes);
+      return formatClockIndonesian24(clean.totalMinutes);
+    },
+  },
+  {
+    simKey: 'mtk_bab20_lab_busur_derajat',
+    subject: 'matematika',
+    chapterOrderIndex: 20,
+    title: 'Lab Busur Derajat',
+    shortGoal: 'Buka lengan sudut, pasang busur derajat maya, dan kenali jenis sudut lancip/siku-siku/tumpul.',
+    families: ['C'],
+    defaultInitialState: {
+      family: 'C',
+      labKind: 'protractor',
+      mode: 'build_angle',
+      angleDeg: 40,
+      givenAngleDeg: 40,
+      fixedTargetAngle: false,
+      protractorPlaced: true,
+      protractorRotationDeg: 0,
+      unit: 'derajat',
+      selectedAngleType: null,
+      answerValue: null,
+    },
+    Component: ProtractorAngleLabSim,
+    serializeStateForSubmit: (state) => {
+      const clean = normalizeProtractorState(state);
+      return {
+        family: 'C',
+        labKind: 'protractor',
+        mode: clean.mode,
+        angleDeg: clean.angleDeg,
+        protractorPlaced: clean.protractorPlaced,
+        unit: clean.unit,
+        selectedAngleType: clean.selectedAngleType,
+        answerValue: clean.answerValue,
+      };
+    },
+    describeState: (state) => {
+      const clean = normalizeProtractorState(state);
+      if (clean.fixedTargetAngle) {
+        return clean.protractorPlaced ? 'Busur terpasang' : 'Pasang busur';
+      }
+      return `${clean.angleDeg}° · ${getAngleTypeLabel(clean.selectedAngleType)}`;
     },
   },
 ];
