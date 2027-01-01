@@ -6,8 +6,8 @@ import {
   getVirtualLabModuleForChapter,
 } from './virtualLabRegistry';
 
-test('Registry loads exactly 24 modules (2 Wave 0 + 8 Wave 1 + 5 Wave 2 + 4 Wave 3 + 5 Wave 4)', () => {
-  assert.equal(VIRTUAL_LAB_MODULES.length, 24);
+test('Registry loads exactly 31 modules (2 Wave 0 + 8 Wave 1 + 5 Wave 2 + 4 Wave 3 + 5 Wave 4 + 7 Wave 5)', () => {
+  assert.equal(VIRTUAL_LAB_MODULES.length, 31);
 
   const expectedKeys = [
     'mtk_bab1_pecahan_senilai',
@@ -34,6 +34,13 @@ test('Registry loads exactly 24 modules (2 Wave 0 + 8 Wave 1 + 5 Wave 2 + 4 Wave
     'mtk_bab17_lab_balapan_jkw',
     'mtk_bab22_lab_diagram_hidup',
     'mtk_bab23_lab_baca_diagram',
+    'ipas_bab6_lab_dorong_tarik',
+    'ipas_bab5_lab_rantai_energi',
+    'ipas_bab9_lab_senter_botol',
+    'ipas_bab8_lab_rantai_makanan',
+    'ipas_bab1_lab_lima_indra',
+    'ipas_bab3_lab_jaga_alam',
+    'ipas_bab10_lab_energi_bersih',
   ];
 
   for (const key of expectedKeys) {
@@ -43,22 +50,29 @@ test('Registry loads exactly 24 modules (2 Wave 0 + 8 Wave 1 + 5 Wave 2 + 4 Wave
   }
 });
 
-test('Registry covers ALL 23 Matematika chapters and excludes unregistered IPAS / Bahasa Indonesia chapters', () => {
+test('Registry covers ALL 23 Matematika + 8 IPAS chapters and excludes IPAS Bab 2, 7, 11 and Bahasa Indonesia', () => {
   for (let bab = 1; bab <= 23; bab += 1) {
     const mod = getVirtualLabModuleForChapter('matematika', bab);
     assert.ok(mod, `Matematika Bab ${bab} should be registered`);
     assert.equal(mod.subject, 'matematika');
   }
 
-  assert.equal(getVirtualLabModuleForChapter('matematika', 4)?.simKey, 'mtk_bab4_lab_garis_bilangan');
-  assert.equal(getVirtualLabModuleForChapter('matematika', 6)?.simKey, 'mtk_bab6_lab_lampu_berkedip');
-  assert.equal(getVirtualLabModuleForChapter('matematika', 17)?.simKey, 'mtk_bab17_lab_balapan_jkw');
-  assert.equal(getVirtualLabModuleForChapter('matematika', 22)?.simKey, 'mtk_bab22_lab_diagram_hidup');
-  assert.equal(getVirtualLabModuleForChapter('matematika', 23)?.simKey, 'mtk_bab23_lab_baca_diagram');
-
+  for (const ipasBab of [1, 3, 4, 5, 6, 8, 9, 10]) {
+    const mod = getVirtualLabModuleForChapter('ipas', ipasBab);
+    assert.ok(mod, `IPAS Bab ${ipasBab} should be registered`);
+    assert.equal(mod.subject, 'ipas');
+  }
+  assert.equal(getVirtualLabModuleForChapter('ipas', 1)?.simKey, 'ipas_bab1_lab_lima_indra');
+  assert.equal(getVirtualLabModuleForChapter('ipas', 3)?.simKey, 'ipas_bab3_lab_jaga_alam');
   assert.equal(getVirtualLabModuleForChapter('ipas', 4)?.simKey, 'ipas_bab4_perubahan_wujud');
-  for (const ipasBab of [1, 2, 3, 5, 6, 7, 8, 9, 10, 11]) {
-    assert.equal(getVirtualLabModuleForChapter('ipas', ipasBab), null, `IPAS Bab ${ipasBab} should remain unregistered`);
+  assert.equal(getVirtualLabModuleForChapter('ipas', 5)?.simKey, 'ipas_bab5_lab_rantai_energi');
+  assert.equal(getVirtualLabModuleForChapter('ipas', 6)?.simKey, 'ipas_bab6_lab_dorong_tarik');
+  assert.equal(getVirtualLabModuleForChapter('ipas', 8)?.simKey, 'ipas_bab8_lab_rantai_makanan');
+  assert.equal(getVirtualLabModuleForChapter('ipas', 9)?.simKey, 'ipas_bab9_lab_senter_botol');
+  assert.equal(getVirtualLabModuleForChapter('ipas', 10)?.simKey, 'ipas_bab10_lab_energi_bersih');
+
+  for (const pendingIpas of [2, 7, 11]) {
+    assert.equal(getVirtualLabModuleForChapter('ipas', pendingIpas), null, `IPAS Bab ${pendingIpas} should remain unregistered`);
   }
   assert.equal(getVirtualLabModuleForChapter('bahasa_indonesia', 1), null);
   assert.equal(getVirtualLabModuleBySimKey('tidak_ada'), null);
@@ -238,4 +252,67 @@ test('Serializers produce clean JSON numeric payloads for Wave 1, 2, and 3 modul
   assert.equal(rcPayload.unit, 'siswa');
   assert.deepEqual(rcPayload.highlightedIndices, [1, 2]);
   assert.equal(rcPayload.answerValue, 8);
+
+  // Wave 5 IPAS serializers
+  const pp = getVirtualLabModuleBySimKey('ipas_bab6_lab_dorong_tarik')!.serializeStateForSubmit({
+    mode: 'friction_compare',
+    testedSurfaces: ['licin', 'kasar'],
+    simulationRun: true,
+    selectedChoiceKey: 'licin_gesek_kecil',
+  });
+  assert.equal(pp.family, 'E');
+  assert.deepEqual(pp.testedSurfaces, ['licin', 'kasar']);
+
+  const ec = getVirtualLabModuleBySimKey('ipas_bab5_lab_rantai_energi')!.serializeStateForSubmit({
+    mode: 'lamp_circuit',
+    selectedDevice: 'lampu',
+    simulationRun: true,
+    selectedChoiceKey: 'listrik_ke_cahaya',
+  });
+  assert.equal(ec.family, 'E');
+  assert.equal(ec.selectedDevice, 'lampu');
+
+  const ls = getVirtualLabModuleBySimKey('ipas_bab9_lab_senter_botol')!.serializeStateForSubmit({
+    mode: 'bottle_pitch_order',
+    testedBottles: ['penuh', 'sedang', 'sedikit'],
+    orderedKeys: ['penuh', 'sedang', 'sedikit'],
+    simulationRun: true,
+  });
+  assert.equal(ls.family, 'E');
+  assert.deepEqual(ls.orderedKeys, ['penuh', 'sedang', 'sedikit']);
+
+  const fc = getVirtualLabModuleBySimKey('ipas_bab8_lab_rantai_makanan')!.serializeStateForSubmit({
+    mode: 'chain_order',
+    orderedKeys: ['padi', 'belalang', 'katak', 'ular'],
+  });
+  assert.equal(fc.family, 'E');
+  assert.deepEqual(fc.orderedKeys, ['padi', 'belalang', 'katak', 'ular']);
+
+  const fs = getVirtualLabModuleBySimKey('ipas_bab1_lab_lima_indra')!.serializeStateForSubmit({
+    mode: 'senses_match',
+    assignments: { cahaya: 'mata', bunyi: 'telinga', bau: 'hidung', rasa_manis: 'lidah', permukaan_kasar: 'kulit' },
+  });
+  assert.equal(fs.family, 'H');
+  assert.equal(Object.keys(fs.assignments as Record<string, string>).length, 5);
+
+  const eco = getVirtualLabModuleBySimKey('ipas_bab3_lab_jaga_alam')!.serializeStateForSubmit({
+    mode: 'sort_3r',
+    assignments: {
+      botol_pot: 'reuse',
+      kaleng_daur: 'recycle',
+      tas_belanja: 'reduce',
+      kertas_daur: 'recycle',
+      toples_bumbu: 'reuse',
+      matikan_keran: 'reduce',
+    },
+  });
+  assert.equal(eco.family, 'H');
+  assert.equal(Object.keys(eco.assignments as Record<string, string>).length, 6);
+
+  const ce = getVirtualLabModuleBySimKey('ipas_bab10_lab_energi_bersih')!.serializeStateForSubmit({
+    mode: 'energy_saving_pick',
+    selectedCards: ['matikan_lampu', 'cabut_charger', 'lampu_led'],
+  });
+  assert.equal(ce.family, 'H');
+  assert.deepEqual(ce.selectedCards, ['matikan_lampu', 'cabut_charger', 'lampu_led']);
 });

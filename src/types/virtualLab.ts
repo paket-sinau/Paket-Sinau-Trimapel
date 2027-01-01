@@ -381,6 +381,103 @@ export interface ReadChartLabState {
   answerValue: number | null;
 }
 
+// ============================================================================
+// WAVE 5 — IPAS SEBAB-AKIBAT (KELUARGA E DAN H)
+// ============================================================================
+
+export interface SortableCardItem {
+  key: string;
+  label: string;
+  detail?: string;
+}
+
+export interface SortBucketItem {
+  key: string;
+  label: string;
+}
+
+/** Family E — IPAS Bab 6: Lab Dorong-Tarik. */
+export interface PushPullLabState {
+  family: 'E';
+  labKind: 'push_pull';
+  mode: 'friction_compare' | 'slingshot_pull' | 'clay_press';
+  activeSurface: 'licin' | 'kasar';
+  testedSurfaces: Array<'licin' | 'kasar'>;
+  simulationRun: boolean;
+  slingshotPulled: boolean;
+  clayPressed: boolean;
+  selectedChoiceKey: string | null;
+}
+
+/** Family E — IPAS Bab 5: Lab Rantai Energi. */
+export interface EnergyChainLabState {
+  family: 'E';
+  labKind: 'energy_chain';
+  mode: 'lamp_circuit' | 'fan_circuit' | 'battery_first';
+  selectedDevice: string | null;
+  simulationRun: boolean;
+  selectedChoiceKey: string | null;
+}
+
+/** Family E — IPAS Bab 9: Lab Senter & Botol Nada. */
+export interface LightSoundLabState {
+  family: 'E';
+  labKind: 'light_sound';
+  mode: 'flashlight_materials' | 'bottle_pitch_order' | 'pencil_refraction';
+  activeMaterial: string;
+  testedMaterials: string[];
+  testedBottles: string[];
+  orderedKeys: string[];
+  simulationRun: boolean;
+  selectedChoiceKey: string | null;
+}
+
+/** Family E (E+H) — IPAS Bab 8: Lab Rantai Makanan. */
+export interface FoodChainLabState {
+  family: 'E';
+  labKind: 'food_chain';
+  mode: 'chain_order' | 'remove_predator' | 'symbiosis_match';
+  orderedKeys: string[];
+  removedComponent: string | null;
+  simulationRun: boolean;
+  assignments: Record<string, string>;
+  selectedChoiceKey: string | null;
+}
+
+/** Family H (H+E) — IPAS Bab 1: Lab Lima Indra. */
+export interface FiveSensesLabState {
+  family: 'H';
+  labKind: 'five_senses';
+  mode: 'senses_match' | 'seeing_path' | 'glasses_help';
+  assignments: Record<string, string>;
+  orderedKeys: string[];
+  activeSense: string | null;
+  selectedChoiceKey: string | null;
+}
+
+/** Family H (H+E) — IPAS Bab 3: Lab Jaga Alam. */
+export interface EcoCareLabState {
+  family: 'H';
+  labKind: 'eco_care';
+  mode: 'sort_3r' | 'mangrove_restore' | 'insitu_exsitu';
+  assignments: Record<string, string>;
+  mangrovePlanted: boolean;
+  simulationRun: boolean;
+  selectedChoiceKey: string | null;
+}
+
+/** Family H (H+E) — IPAS Bab 10: Lab Pilih Energi Bersih. */
+export interface CleanEnergyLabState {
+  family: 'H';
+  labKind: 'clean_energy';
+  mode: 'choose_plant' | 'energy_source_match' | 'energy_saving_pick';
+  selectedPlant: string | null;
+  simulationRun: boolean;
+  assignments: Record<string, string>;
+  selectedCards: string[];
+  selectedChoiceKey: string | null;
+}
+
 export type VirtualLabStatePayload =
   | FractionLabState
   | PhaseChangeLabState
@@ -404,6 +501,13 @@ export type VirtualLabStatePayload =
   | JkwRaceLabState
   | LivingChartLabState
   | ReadChartLabState
+  | PushPullLabState
+  | EnergyChainLabState
+  | LightSoundLabState
+  | FoodChainLabState
+  | FiveSensesLabState
+  | EcoCareLabState
+  | CleanEnergyLabState
   | Record<string, unknown>;
 
 export interface StudentLabTask {

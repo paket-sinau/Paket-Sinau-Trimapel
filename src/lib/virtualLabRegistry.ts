@@ -74,6 +74,22 @@ import { BlinkingLightsLabSim } from '../components/labs/BlinkingLightsLabSim';
 import { JkwRaceLabSim } from '../components/labs/JkwRaceLabSim';
 import { LivingChartLabSim } from '../components/labs/LivingChartLabSim';
 import { ReadChartLabSim } from '../components/labs/ReadChartLabSim';
+import {
+  normalizeCleanEnergyState,
+  normalizeEcoCareState,
+  normalizeEnergyChainState,
+  normalizeFiveSensesState,
+  normalizeFoodChainState,
+  normalizeLightSoundState,
+  normalizePushPullState,
+} from '../utils/virtualLabWave5';
+import { PushPullLabSim } from '../components/labs/PushPullLabSim';
+import { EnergyChainLabSim } from '../components/labs/EnergyChainLabSim';
+import { LightSoundLabSim } from '../components/labs/LightSoundLabSim';
+import { FoodChainLabSim } from '../components/labs/FoodChainLabSim';
+import { FiveSensesLabSim } from '../components/labs/FiveSensesLabSim';
+import { EcoCareLabSim } from '../components/labs/EcoCareLabSim';
+import { CleanEnergyLabSim } from '../components/labs/CleanEnergyLabSim';
 
 // Thin domain-configured wrappers sharing ONE ConversionStairsSim component across Bab 10, 12, 14
 function LengthStairsSim(props: VirtualLabSimProps) {
@@ -1055,6 +1071,278 @@ export const VIRTUAL_LAB_MODULES: ReadonlyArray<VirtualLabModuleDefinition> = [
         return clean.flattened ? `Diratakan: ${formatIdNumber(computeChartStats(clean.values).mean, 1)}` : 'Belum diratakan';
       }
       return `${clean.highlightedIndices.length} batang disorot`;
+    },
+  },
+  // ============================================================================
+  // WAVE 5 — IPAS SEBAB-AKIBAT (KELUARGA E DAN H)
+  // ============================================================================
+  {
+    simKey: 'ipas_bab6_lab_dorong_tarik',
+    subject: 'ipas',
+    chapterOrderIndex: 6,
+    title: 'Lab Dorong-Tarik',
+    shortGoal: 'Bandingkan jarak luncur balok di permukaan licin dan kasar, tarik ketapel, serta tekan plastisin.',
+    families: ['E'],
+    defaultInitialState: {
+      family: 'E',
+      labKind: 'push_pull',
+      mode: 'friction_compare',
+      activeSurface: 'licin',
+      testedSurfaces: [],
+      simulationRun: false,
+      slingshotPulled: false,
+      clayPressed: false,
+      selectedChoiceKey: null,
+    },
+    Component: PushPullLabSim,
+    serializeStateForSubmit: (state) => {
+      const clean = normalizePushPullState(state);
+      return {
+        family: 'E',
+        labKind: 'push_pull',
+        mode: clean.mode,
+        testedSurfaces: clean.testedSurfaces,
+        simulationRun: clean.simulationRun,
+        slingshotPulled: clean.slingshotPulled,
+        clayPressed: clean.clayPressed,
+        selectedChoiceKey: clean.selectedChoiceKey,
+      };
+    },
+    describeState: (state) => {
+      const clean = normalizePushPullState(state);
+      if (clean.mode === 'friction_compare') {
+        return `${clean.testedSurfaces.length}/2 permukaan diuji`;
+      }
+      return clean.simulationRun ? 'Simulasi dijalankan' : 'Belum dijalankan';
+    },
+  },
+  {
+    simKey: 'ipas_bab5_lab_rantai_energi',
+    subject: 'ipas',
+    chapterOrderIndex: 5,
+    title: 'Lab Rantai Energi',
+    shortGoal: 'Rangkai alat listrik ke sumber energi dan amati perubahan bentuk energi yang terjadi.',
+    families: ['E'],
+    defaultInitialState: {
+      family: 'E',
+      labKind: 'energy_chain',
+      mode: 'lamp_circuit',
+      selectedDevice: null,
+      simulationRun: false,
+      selectedChoiceKey: null,
+    },
+    Component: EnergyChainLabSim,
+    serializeStateForSubmit: (state) => {
+      const clean = normalizeEnergyChainState(state);
+      return {
+        family: 'E',
+        labKind: 'energy_chain',
+        mode: clean.mode,
+        selectedDevice: clean.selectedDevice,
+        simulationRun: clean.simulationRun,
+        selectedChoiceKey: clean.selectedChoiceKey,
+      };
+    },
+    describeState: (state) => {
+      const clean = normalizeEnergyChainState(state);
+      return clean.selectedDevice ? `Alat: ${clean.selectedDevice}` : 'Belum dirangkai';
+    },
+  },
+  {
+    simKey: 'ipas_bab9_lab_senter_botol',
+    subject: 'ipas',
+    chapterOrderIndex: 9,
+    title: 'Lab Senter & Botol Nada',
+    shortGoal: 'Arahkan senter ke benda bening/keruh, urutkan tinggi nada botol air, dan amati pembiasan pensil.',
+    families: ['E'],
+    defaultInitialState: {
+      family: 'E',
+      labKind: 'light_sound',
+      mode: 'flashlight_materials',
+      activeMaterial: 'kaca_bening',
+      testedMaterials: [],
+      testedBottles: [],
+      orderedKeys: [],
+      simulationRun: false,
+      selectedChoiceKey: null,
+    },
+    Component: LightSoundLabSim,
+    serializeStateForSubmit: (state) => {
+      const clean = normalizeLightSoundState(state);
+      return {
+        family: 'E',
+        labKind: 'light_sound',
+        mode: clean.mode,
+        testedMaterials: clean.testedMaterials,
+        testedBottles: clean.testedBottles,
+        orderedKeys: clean.orderedKeys,
+        simulationRun: clean.simulationRun,
+        selectedChoiceKey: clean.selectedChoiceKey,
+      };
+    },
+    describeState: (state) => {
+      const clean = normalizeLightSoundState(state);
+      if (clean.mode === 'bottle_pitch_order') {
+        return `Urutan: ${clean.orderedKeys.length}/3 botol`;
+      }
+      return `${clean.testedMaterials.length}/3 benda diuji`;
+    },
+  },
+  {
+    simKey: 'ipas_bab8_lab_rantai_makanan',
+    subject: 'ipas',
+    chapterOrderIndex: 8,
+    title: 'Lab Rantai Makanan',
+    shortGoal: 'Susun rantai makanan sawah, hilangkan satu komponen untuk melihat perubahan populasi, dan pasangkan simbiosis.',
+    families: ['E', 'H'],
+    defaultInitialState: {
+      family: 'E',
+      labKind: 'food_chain',
+      mode: 'chain_order',
+      orderedKeys: [],
+      removedComponent: null,
+      simulationRun: false,
+      assignments: {},
+      selectedChoiceKey: null,
+    },
+    Component: FoodChainLabSim,
+    serializeStateForSubmit: (state) => {
+      const clean = normalizeFoodChainState(state);
+      return {
+        family: 'E',
+        labKind: 'food_chain',
+        mode: clean.mode,
+        orderedKeys: clean.orderedKeys,
+        removedComponent: clean.removedComponent,
+        simulationRun: clean.simulationRun,
+        assignments: clean.assignments,
+        selectedChoiceKey: clean.selectedChoiceKey,
+      };
+    },
+    describeState: (state) => {
+      const clean = normalizeFoodChainState(state);
+      if (clean.mode === 'symbiosis_match') {
+        return `${Object.keys(clean.assignments).length}/3 simbiosis terpasang`;
+      }
+      if (clean.mode === 'remove_predator') {
+        return clean.removedComponent ? `Dihilangkan: ${clean.removedComponent}` : 'Belum ada yang dihilangkan';
+      }
+      return `Rantai: ${clean.orderedKeys.length}/4 kartu`;
+    },
+  },
+  {
+    simKey: 'ipas_bab1_lab_lima_indra',
+    subject: 'ipas',
+    chapterOrderIndex: 1,
+    title: 'Lab Lima Indra',
+    shortGoal: 'Pasangkan rangsangan ke indra yang tepat dan susun jalur melihat dari pantulan cahaya sampai otak.',
+    families: ['H', 'E'],
+    defaultInitialState: {
+      family: 'H',
+      labKind: 'five_senses',
+      mode: 'senses_match',
+      assignments: {},
+      orderedKeys: [],
+      activeSense: null,
+      selectedChoiceKey: null,
+    },
+    Component: FiveSensesLabSim,
+    serializeStateForSubmit: (state) => {
+      const clean = normalizeFiveSensesState(state);
+      return {
+        family: 'H',
+        labKind: 'five_senses',
+        mode: clean.mode,
+        assignments: clean.assignments,
+        orderedKeys: clean.orderedKeys,
+        selectedChoiceKey: clean.selectedChoiceKey,
+      };
+    },
+    describeState: (state) => {
+      const clean = normalizeFiveSensesState(state);
+      if (clean.mode === 'seeing_path') {
+        return `Jalur: ${clean.orderedKeys.length}/4 langkah`;
+      }
+      return `${Object.keys(clean.assignments).length}/5 pasangan indra`;
+    },
+  },
+  {
+    simKey: 'ipas_bab3_lab_jaga_alam',
+    subject: 'ipas',
+    chapterOrderIndex: 3,
+    title: 'Lab Jaga Alam',
+    shortGoal: 'Pilah sampah 3R, pulihkan pantai dengan menanam kembali bakau, dan bedakan pelestarian in situ serta ex situ.',
+    families: ['H', 'E'],
+    defaultInitialState: {
+      family: 'H',
+      labKind: 'eco_care',
+      mode: 'sort_3r',
+      assignments: {},
+      mangrovePlanted: false,
+      simulationRun: false,
+      selectedChoiceKey: null,
+    },
+    Component: EcoCareLabSim,
+    serializeStateForSubmit: (state) => {
+      const clean = normalizeEcoCareState(state);
+      return {
+        family: 'H',
+        labKind: 'eco_care',
+        mode: clean.mode,
+        assignments: clean.assignments,
+        mangrovePlanted: clean.mangrovePlanted,
+        simulationRun: clean.simulationRun,
+        selectedChoiceKey: clean.selectedChoiceKey,
+      };
+    },
+    describeState: (state) => {
+      const clean = normalizeEcoCareState(state);
+      if (clean.mode === 'mangrove_restore') {
+        return clean.mangrovePlanted ? 'Bakau ditanam' : 'Belum ditanam';
+      }
+      return `${Object.keys(clean.assignments).length} kartu terpilah`;
+    },
+  },
+  {
+    simKey: 'ipas_bab10_lab_energi_bersih',
+    subject: 'ipas',
+    chapterOrderIndex: 10,
+    title: 'Lab Pilih Energi Bersih',
+    shortGoal: 'Pasang pembangkit yang tepat untuk desa sungai, pasangkan sumber energi alternatif, dan pilih aksi hemat energi.',
+    families: ['H', 'E'],
+    defaultInitialState: {
+      family: 'H',
+      labKind: 'clean_energy',
+      mode: 'choose_plant',
+      selectedPlant: null,
+      simulationRun: false,
+      assignments: {},
+      selectedCards: [],
+      selectedChoiceKey: null,
+    },
+    Component: CleanEnergyLabSim,
+    serializeStateForSubmit: (state) => {
+      const clean = normalizeCleanEnergyState(state);
+      return {
+        family: 'H',
+        labKind: 'clean_energy',
+        mode: clean.mode,
+        selectedPlant: clean.selectedPlant,
+        simulationRun: clean.simulationRun,
+        assignments: clean.assignments,
+        selectedCards: clean.selectedCards,
+        selectedChoiceKey: clean.selectedChoiceKey,
+      };
+    },
+    describeState: (state) => {
+      const clean = normalizeCleanEnergyState(state);
+      if (clean.mode === 'energy_saving_pick') {
+        return `${clean.selectedCards.length}/3 kartu hemat dipilih`;
+      }
+      if (clean.mode === 'energy_source_match') {
+        return `${Object.keys(clean.assignments).length}/4 sumber terpasang`;
+      }
+      return clean.selectedPlant ? `Pembangkit: ${clean.selectedPlant.toUpperCase()}` : 'Belum dipasang';
     },
   },
 ];
