@@ -478,6 +478,50 @@ export interface CleanEnergyLabState {
   selectedChoiceKey: string | null;
 }
 
+// ============================================================================
+// WAVE 6 — IPAS TUNTAS: SIKLUS & SISTEM (KELUARGA F DAN E)
+// ============================================================================
+
+/** Family F — IPAS Bab 2: Lab Daur Hidup. */
+export interface LifeCycleLabState {
+  family: 'F';
+  labKind: 'life_cycle';
+  mode: 'butterfly_cycle' | 'grasshopper_cycle' | 'preserve_butterfly';
+  butterflyStep: number; // 0..3
+  grasshopperStep: number; // 0..2
+  cycleCompleted: boolean;
+  orderedKeys: string[];
+  selectedChoiceKey: string | null;
+}
+
+export type BodySystemKey = 'gerak' | 'pernapasan' | 'pencernaan' | 'peredaran_darah';
+
+/** Family E (E+H) — IPAS Bab 7: Lab Tubuh Manusia. */
+export interface HumanBodyLabState {
+  family: 'E';
+  labKind: 'human_body';
+  mode: 'digestive_order' | 'disease_match' | 'respiratory_care';
+  selectedSystem: BodySystemKey | null;
+  flowStep: number;
+  flowCompleted: boolean;
+  orderedKeys: string[];
+  assignments: Record<string, string>;
+  selectedChoiceKey: string | null;
+}
+
+/** Family F — IPAS Bab 11: Lab Orbit. */
+export interface OrbitLabState {
+  family: 'F';
+  labKind: 'orbit_lab';
+  mode: 'earth_rotation' | 'planet_order' | 'solar_eclipse';
+  earthAngleDeg: number; // 0..360
+  rotationCompleted: boolean;
+  orderedKeys: string[];
+  moonPositionDeg: 0 | 90 | 180 | 270;
+  simulationRun: boolean;
+  selectedChoiceKey: string | null;
+}
+
 export type VirtualLabStatePayload =
   | FractionLabState
   | PhaseChangeLabState
@@ -508,6 +552,9 @@ export type VirtualLabStatePayload =
   | FiveSensesLabState
   | EcoCareLabState
   | CleanEnergyLabState
+  | LifeCycleLabState
+  | HumanBodyLabState
+  | OrbitLabState
   | Record<string, unknown>;
 
 export interface StudentLabTask {

@@ -90,6 +90,15 @@ import { FoodChainLabSim } from '../components/labs/FoodChainLabSim';
 import { FiveSensesLabSim } from '../components/labs/FiveSensesLabSim';
 import { EcoCareLabSim } from '../components/labs/EcoCareLabSim';
 import { CleanEnergyLabSim } from '../components/labs/CleanEnergyLabSim';
+import {
+  getEclipseStatus,
+  normalizeHumanBodyState,
+  normalizeLifeCycleState,
+  normalizeOrbitState,
+} from '../utils/virtualLabWave6';
+import { LifeCycleLabSim } from '../components/labs/LifeCycleLabSim';
+import { HumanBodyLabSim } from '../components/labs/HumanBodyLabSim';
+import { OrbitLabSim } from '../components/labs/OrbitLabSim';
 
 // Thin domain-configured wrappers sharing ONE ConversionStairsSim component across Bab 10, 12, 14
 function LengthStairsSim(props: VirtualLabSimProps) {
@@ -116,7 +125,9 @@ export interface VirtualLabModuleDefinition {
 }
 
 /**
- * Complete registry of Virtual Lab modules (Wave 0: 2 + Wave 1: 8 + Wave 2: 5 + Wave 3: 4 = 19 total).
+ * Complete registry of Virtual Lab modules
+ * (Wave 0: 2 + Wave 1: 8 + Wave 2: 5 + Wave 3: 4 + Wave 4: 5 + Wave 5: 7 + Wave 6: 3 = 34 total).
+ * Covers all 23 Matematika + all 11 published IPAS chapters.
  */
 export const VIRTUAL_LAB_MODULES: ReadonlyArray<VirtualLabModuleDefinition> = [
   // === GELOMBANG 0 (2 lab) ===
@@ -1343,6 +1354,139 @@ export const VIRTUAL_LAB_MODULES: ReadonlyArray<VirtualLabModuleDefinition> = [
         return `${Object.keys(clean.assignments).length}/4 sumber terpasang`;
       }
       return clean.selectedPlant ? `Pembangkit: ${clean.selectedPlant.toUpperCase()}` : 'Belum dipasang';
+    },
+  },
+
+  // === GELOMBANG 6 (3 lab IPAS terakhir: Bab 2, 7, 11 — IPAS tuntas!) ===
+  {
+    simKey: 'ipas_bab2_lab_daur_hidup',
+    subject: 'ipas',
+    chapterOrderIndex: 2,
+    title: 'Lab Daur Hidup',
+    shortGoal: 'Jalankan daur hidup kupu-kupu dan belalang, bandingkan tahapannya, lalu pilih cara menjaga kelestariannya.',
+    families: ['F'],
+    defaultInitialState: {
+      family: 'F',
+      labKind: 'life_cycle',
+      mode: 'butterfly_cycle',
+      butterflyStep: 0,
+      grasshopperStep: 0,
+      cycleCompleted: false,
+      orderedKeys: [],
+      selectedChoiceKey: null,
+    },
+    Component: LifeCycleLabSim,
+    serializeStateForSubmit: (state) => {
+      const clean = normalizeLifeCycleState(state);
+      return {
+        family: 'F',
+        labKind: 'life_cycle',
+        mode: clean.mode,
+        butterflyStep: clean.butterflyStep,
+        grasshopperStep: clean.grasshopperStep,
+        cycleCompleted: clean.cycleCompleted,
+        orderedKeys: clean.orderedKeys,
+        selectedChoiceKey: clean.selectedChoiceKey,
+      };
+    },
+    describeState: (state) => {
+      const clean = normalizeLifeCycleState(state);
+      if (clean.mode === 'butterfly_cycle') {
+        return `${clean.orderedKeys.length}/4 tahap diurutkan`;
+      }
+      if (clean.mode === 'grasshopper_cycle') {
+        return clean.cycleCompleted ? 'Siklus belalang selesai' : `Langkah ${clean.grasshopperStep + 1}/3`;
+      }
+      return clean.selectedChoiceKey ? 'Pilihan pelestarian dipilih' : 'Belum dipilih';
+    },
+  },
+  {
+    simKey: 'ipas_bab7_lab_tubuh_manusia',
+    subject: 'ipas',
+    chapterOrderIndex: 7,
+    title: 'Lab Tubuh Manusia',
+    shortGoal: 'Telusuri sistem organ tubuh manusia, pasangkan penyakit ke sistem yang terganggu, dan pilih kebiasaan sehat.',
+    families: ['E', 'H'],
+    defaultInitialState: {
+      family: 'E',
+      labKind: 'human_body',
+      mode: 'digestive_order',
+      selectedSystem: null,
+      flowStep: 0,
+      flowCompleted: false,
+      orderedKeys: [],
+      assignments: {},
+      selectedChoiceKey: null,
+    },
+    Component: HumanBodyLabSim,
+    serializeStateForSubmit: (state) => {
+      const clean = normalizeHumanBodyState(state);
+      return {
+        family: 'E',
+        labKind: 'human_body',
+        mode: clean.mode,
+        selectedSystem: clean.selectedSystem,
+        flowStep: clean.flowStep,
+        flowCompleted: clean.flowCompleted,
+        orderedKeys: clean.orderedKeys,
+        assignments: clean.assignments,
+        selectedChoiceKey: clean.selectedChoiceKey,
+      };
+    },
+    describeState: (state) => {
+      const clean = normalizeHumanBodyState(state);
+      if (clean.mode === 'digestive_order') {
+        return `${clean.orderedKeys.length}/5 organ diurutkan`;
+      }
+      if (clean.mode === 'disease_match') {
+        return `${Object.keys(clean.assignments).length}/4 penyakit terpasang`;
+      }
+      return clean.flowCompleted ? 'Aliran pernapasan selesai' : 'Pilih sistem pernapasan';
+    },
+  },
+  {
+    simKey: 'ipas_bab11_lab_orbit',
+    subject: 'ipas',
+    chapterOrderIndex: 11,
+    title: 'Lab Orbit',
+    shortGoal: 'Amati rotasi Bumi dan siang-malam, urutkan 8 planet dari Matahari, lalu tempatkan Bulan pada posisi gerhana Matahari.',
+    families: ['F'],
+    defaultInitialState: {
+      family: 'F',
+      labKind: 'orbit_lab',
+      mode: 'earth_rotation',
+      earthAngleDeg: 0,
+      rotationCompleted: false,
+      orderedKeys: [],
+      moonPositionDeg: 90,
+      simulationRun: false,
+      selectedChoiceKey: null,
+    },
+    Component: OrbitLabSim,
+    serializeStateForSubmit: (state) => {
+      const clean = normalizeOrbitState(state);
+      return {
+        family: 'F',
+        labKind: 'orbit_lab',
+        mode: clean.mode,
+        earthAngleDeg: clean.earthAngleDeg,
+        rotationCompleted: clean.rotationCompleted,
+        orderedKeys: clean.orderedKeys,
+        moonPositionDeg: clean.moonPositionDeg,
+        simulationRun: clean.simulationRun,
+        selectedChoiceKey: clean.selectedChoiceKey,
+      };
+    },
+    describeState: (state) => {
+      const clean = normalizeOrbitState(state);
+      if (clean.mode === 'earth_rotation') {
+        return `Rotasi Bumi ${clean.earthAngleDeg}°`;
+      }
+      if (clean.mode === 'planet_order') {
+        return `${clean.orderedKeys.length}/8 planet diurutkan`;
+      }
+      const status = getEclipseStatus(clean.moonPositionDeg, clean.simulationRun);
+      return `Bulan ${clean.moonPositionDeg}° · ${status.label}`;
     },
   },
 ];

@@ -6,8 +6,8 @@ import {
   getVirtualLabModuleForChapter,
 } from './virtualLabRegistry';
 
-test('Registry loads exactly 31 modules (2 Wave 0 + 8 Wave 1 + 5 Wave 2 + 4 Wave 3 + 5 Wave 4 + 7 Wave 5)', () => {
-  assert.equal(VIRTUAL_LAB_MODULES.length, 31);
+test('Registry loads exactly 34 modules (2 W0 + 8 W1 + 5 W2 + 4 W3 + 5 W4 + 7 W5 + 3 W6)', () => {
+  assert.equal(VIRTUAL_LAB_MODULES.length, 34);
 
   const expectedKeys = [
     'mtk_bab1_pecahan_senilai',
@@ -41,6 +41,9 @@ test('Registry loads exactly 31 modules (2 Wave 0 + 8 Wave 1 + 5 Wave 2 + 4 Wave
     'ipas_bab1_lab_lima_indra',
     'ipas_bab3_lab_jaga_alam',
     'ipas_bab10_lab_energi_bersih',
+    'ipas_bab2_lab_daur_hidup',
+    'ipas_bab7_lab_tubuh_manusia',
+    'ipas_bab11_lab_orbit',
   ];
 
   for (const key of expectedKeys) {
@@ -50,30 +53,30 @@ test('Registry loads exactly 31 modules (2 Wave 0 + 8 Wave 1 + 5 Wave 2 + 4 Wave
   }
 });
 
-test('Registry covers ALL 23 Matematika + 8 IPAS chapters and excludes IPAS Bab 2, 7, 11 and Bahasa Indonesia', () => {
+test('Registry covers ALL 23 Matematika + ALL 11 published IPAS chapters and excludes Bahasa Indonesia', () => {
   for (let bab = 1; bab <= 23; bab += 1) {
     const mod = getVirtualLabModuleForChapter('matematika', bab);
     assert.ok(mod, `Matematika Bab ${bab} should be registered`);
     assert.equal(mod.subject, 'matematika');
   }
 
-  for (const ipasBab of [1, 3, 4, 5, 6, 8, 9, 10]) {
+  for (let ipasBab = 1; ipasBab <= 11; ipasBab += 1) {
     const mod = getVirtualLabModuleForChapter('ipas', ipasBab);
     assert.ok(mod, `IPAS Bab ${ipasBab} should be registered`);
     assert.equal(mod.subject, 'ipas');
   }
   assert.equal(getVirtualLabModuleForChapter('ipas', 1)?.simKey, 'ipas_bab1_lab_lima_indra');
+  assert.equal(getVirtualLabModuleForChapter('ipas', 2)?.simKey, 'ipas_bab2_lab_daur_hidup');
   assert.equal(getVirtualLabModuleForChapter('ipas', 3)?.simKey, 'ipas_bab3_lab_jaga_alam');
   assert.equal(getVirtualLabModuleForChapter('ipas', 4)?.simKey, 'ipas_bab4_perubahan_wujud');
   assert.equal(getVirtualLabModuleForChapter('ipas', 5)?.simKey, 'ipas_bab5_lab_rantai_energi');
   assert.equal(getVirtualLabModuleForChapter('ipas', 6)?.simKey, 'ipas_bab6_lab_dorong_tarik');
+  assert.equal(getVirtualLabModuleForChapter('ipas', 7)?.simKey, 'ipas_bab7_lab_tubuh_manusia');
   assert.equal(getVirtualLabModuleForChapter('ipas', 8)?.simKey, 'ipas_bab8_lab_rantai_makanan');
   assert.equal(getVirtualLabModuleForChapter('ipas', 9)?.simKey, 'ipas_bab9_lab_senter_botol');
   assert.equal(getVirtualLabModuleForChapter('ipas', 10)?.simKey, 'ipas_bab10_lab_energi_bersih');
+  assert.equal(getVirtualLabModuleForChapter('ipas', 11)?.simKey, 'ipas_bab11_lab_orbit');
 
-  for (const pendingIpas of [2, 7, 11]) {
-    assert.equal(getVirtualLabModuleForChapter('ipas', pendingIpas), null, `IPAS Bab ${pendingIpas} should remain unregistered`);
-  }
   assert.equal(getVirtualLabModuleForChapter('bahasa_indonesia', 1), null);
   assert.equal(getVirtualLabModuleBySimKey('tidak_ada'), null);
 });
@@ -315,4 +318,40 @@ test('Serializers produce clean JSON numeric payloads for Wave 1, 2, and 3 modul
   });
   assert.equal(ce.family, 'H');
   assert.deepEqual(ce.selectedCards, ['matikan_lampu', 'cabut_charger', 'lampu_led']);
+
+  // Wave 6 IPAS serializers
+  const lc6 = getVirtualLabModuleBySimKey('ipas_bab2_lab_daur_hidup')!.serializeStateForSubmit({
+    mode: 'butterfly_cycle',
+    butterflyStep: 3,
+    orderedKeys: ['telur', 'ulat', 'kepompong', 'kupu_dewasa'],
+  });
+  assert.equal(lc6.family, 'F');
+  assert.equal(lc6.labKind, 'life_cycle');
+  assert.equal(lc6.cycleCompleted, true);
+  assert.deepEqual(lc6.orderedKeys, ['telur', 'ulat', 'kepompong', 'kupu_dewasa']);
+
+  const hb6 = getVirtualLabModuleBySimKey('ipas_bab7_lab_tubuh_manusia')!.serializeStateForSubmit({
+    mode: 'disease_match',
+    assignments: {
+      asma: 'pernapasan',
+      diare: 'pencernaan',
+      anemia: 'peredaran_darah',
+      patah_tulang: 'gerak',
+    },
+  });
+  assert.equal(hb6.family, 'E');
+  assert.equal(hb6.labKind, 'human_body');
+  assert.equal(Object.keys(hb6.assignments as Record<string, string>).length, 4);
+
+  const orb6 = getVirtualLabModuleBySimKey('ipas_bab11_lab_orbit')!.serializeStateForSubmit({
+    mode: 'solar_eclipse',
+    moonPositionDeg: 0,
+    simulationRun: true,
+    selectedChoiceKey: 'gerhana_matahari',
+  });
+  assert.equal(orb6.family, 'F');
+  assert.equal(orb6.labKind, 'orbit_lab');
+  assert.equal(orb6.moonPositionDeg, 0);
+  assert.equal(orb6.simulationRun, true);
+  assert.equal(orb6.selectedChoiceKey, 'gerhana_matahari');
 });
