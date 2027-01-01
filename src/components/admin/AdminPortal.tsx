@@ -62,6 +62,7 @@ import { QuestionBankSection } from './QuestionBankSection';
 import { ExamPackageSection, type AdminExamPackageItem } from './ExamPackageSection';
 import { CheckpointManagerPanel } from '../interactive/CheckpointManagerPanel';
 import { VirtualLabManagerPanel } from '../labs/VirtualLabManagerPanel';
+import { ComicManagerPanel } from '../comics/ComicManagerPanel';
 
 const ADMIN_NAV: NavItem[] = [
   { id: 'statistik', label: 'Dashboard Statistik', icon: BarChart3 },
@@ -72,6 +73,7 @@ const ADMIN_NAV: NavItem[] = [
   { id: 'bab', label: 'Manajemen Bab', icon: Layers },
   { id: 'video_interaktif', label: 'Video Interaktif', icon: PlayCircle },
   { id: 'laboratorium_maya', label: 'Laboratorium Maya', icon: FlaskConical },
+  { id: 'komik_interaktif', label: 'Komik Interaktif', icon: BookOpen },
   { id: 'materi', label: 'Manajemen Materi', icon: BookOpen },
   { id: 'bank_soal', label: 'Bank Soal', icon: Database },
   { id: 'paket_ujian', label: 'Manajemen Paket Ujian', icon: ClipboardCheck },
@@ -1406,6 +1408,16 @@ export function AdminPortal({
       {/* 6C. LABORATORIUM MAYA */}
       {activeMenu === 'laboratorium_maya' && (
         <VirtualLabManagerPanel
+          role="admin"
+          chapters={chapters}
+          classes={classes}
+          onToast={onToast}
+        />
+      )}
+
+      {/* 6D. KOMIK INTERAKTIF BAHASA INDONESIA */}
+      {activeMenu === 'komik_interaktif' && (
+        <ComicManagerPanel
           role="admin"
           chapters={chapters}
           classes={classes}

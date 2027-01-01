@@ -50,6 +50,7 @@ import { ProfileSettingsView } from '../shared/ProfileSettingsView';
 import { ClassSubjectTrendChart, StudentExamProgressModal, TeacherTkaStatsCharts } from './TeacherCharts';
 import { CheckpointManagerPanel } from '../interactive/CheckpointManagerPanel';
 import { VirtualLabManagerPanel } from '../labs/VirtualLabManagerPanel';
+import { ComicManagerPanel } from '../comics/ComicManagerPanel';
 
 const TEACHER_NAV: NavItem[] = [
   { id: 'beranda', label: 'Beranda', icon: Home },
@@ -60,6 +61,7 @@ const TEACHER_NAV: NavItem[] = [
   { id: 'hasil_latihan', label: 'Hasil Latihan', icon: BookOpen },
   { id: 'video_interaktif', label: 'Video Interaktif', icon: PlayCircle },
   { id: 'laboratorium_maya', label: 'Laboratorium Maya', icon: FlaskConical },
+  { id: 'komik_interaktif', label: 'Komik Interaktif', icon: BookOpen },
   { id: 'hasil_ujian', label: 'Hasil Ujian TKA', icon: ClipboardCheck },
   { id: 'lencana', label: 'Lencana Peserta', icon: Award },
   { id: 'penugasan', label: 'Penugasan Paket Ujian', icon: Send },
@@ -1860,6 +1862,32 @@ export function TeacherPortal({
         }));
         return (
           <VirtualLabManagerPanel
+            role="teacher"
+            chapters={teacherChapters}
+            classes={classes}
+            onToast={onToast}
+          />
+        );
+      })()}
+
+      {/* 14. KOMIK INTERAKTIF SEKOLAH */}
+      {activeMenu === 'komik_interaktif' && (() => {
+        const teacherChapters: Chapter[] = (reports?.chapterStats ?? []).map((cs, idx) => ({
+          id: cs.id,
+          subjectId: '',
+          subject: normalizeSubjectKey(cs.subject),
+          orderIndex: cs.order_index ?? idx + 1,
+          title: cs.title,
+          subtitle: null,
+          description: null,
+          masteryTopicKey: null,
+          videoUrl: null,
+          videoTitle: null,
+          isPublished: true,
+          createdAt: '',
+        }));
+        return (
+          <ComicManagerPanel
             role="teacher"
             chapters={teacherChapters}
             classes={classes}
