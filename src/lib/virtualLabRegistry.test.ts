@@ -6,8 +6,8 @@ import {
   getVirtualLabModuleForChapter,
 } from './virtualLabRegistry';
 
-test('Registry loads exactly 19 modules (2 Wave 0 + 8 Wave 1 + 5 Wave 2 + 4 Wave 3)', () => {
-  assert.equal(VIRTUAL_LAB_MODULES.length, 19);
+test('Registry loads exactly 24 modules (2 Wave 0 + 8 Wave 1 + 5 Wave 2 + 4 Wave 3 + 5 Wave 4)', () => {
+  assert.equal(VIRTUAL_LAB_MODULES.length, 24);
 
   const expectedKeys = [
     'mtk_bab1_pecahan_senilai',
@@ -29,6 +29,11 @@ test('Registry loads exactly 19 modules (2 Wave 0 + 8 Wave 1 + 5 Wave 2 + 4 Wave
     'mtk_bab8_lab_kubus_satuan',
     'mtk_bab18_lab_petak_satuan',
     'mtk_bab19_lab_isi_kubus',
+    'mtk_bab4_lab_garis_bilangan',
+    'mtk_bab6_lab_lampu_berkedip',
+    'mtk_bab17_lab_balapan_jkw',
+    'mtk_bab22_lab_diagram_hidup',
+    'mtk_bab23_lab_baca_diagram',
   ];
 
   for (const key of expectedKeys) {
@@ -38,24 +43,23 @@ test('Registry loads exactly 19 modules (2 Wave 0 + 8 Wave 1 + 5 Wave 2 + 4 Wave
   }
 });
 
-test('Registry separates Wave 1/2/3 chapters and excludes unregistered / Bahasa Indonesia chapters', () => {
-  assert.equal(getVirtualLabModuleForChapter('matematika', 10)?.simKey, 'mtk_bab10_tangga_panjang');
-  assert.equal(getVirtualLabModuleForChapter('matematika', 12)?.simKey, 'mtk_bab12_tangga_liter');
-  assert.equal(getVirtualLabModuleForChapter('matematika', 14)?.simKey, 'mtk_bab14_tangga_berat');
-  assert.equal(getVirtualLabModuleForChapter('matematika', 9)?.simKey, 'mtk_bab9_lab_penggaris');
-  assert.equal(getVirtualLabModuleForChapter('matematika', 11)?.simKey, 'mtk_bab11_lab_gelas_ukur');
-  assert.equal(getVirtualLabModuleForChapter('matematika', 13)?.simKey, 'mtk_bab13_lab_neraca');
-  assert.equal(getVirtualLabModuleForChapter('matematika', 15)?.simKey, 'mtk_bab15_lab_jam_jarum');
-  assert.equal(getVirtualLabModuleForChapter('matematika', 20)?.simKey, 'mtk_bab20_lab_busur_derajat');
-  assert.equal(getVirtualLabModuleForChapter('matematika', 7)?.simKey, 'mtk_bab7_lab_seret_titik');
-  assert.equal(getVirtualLabModuleForChapter('matematika', 8)?.simKey, 'mtk_bab8_lab_kubus_satuan');
-  assert.equal(getVirtualLabModuleForChapter('matematika', 18)?.simKey, 'mtk_bab18_lab_petak_satuan');
-  assert.equal(getVirtualLabModuleForChapter('matematika', 19)?.simKey, 'mtk_bab19_lab_isi_kubus');
-
-  for (const unreg of [4, 6, 17, 22, 23]) {
-    assert.equal(getVirtualLabModuleForChapter('matematika', unreg), null, `Math Bab ${unreg} should still be unregistered`);
+test('Registry covers ALL 23 Matematika chapters and excludes unregistered IPAS / Bahasa Indonesia chapters', () => {
+  for (let bab = 1; bab <= 23; bab += 1) {
+    const mod = getVirtualLabModuleForChapter('matematika', bab);
+    assert.ok(mod, `Matematika Bab ${bab} should be registered`);
+    assert.equal(mod.subject, 'matematika');
   }
-  assert.equal(getVirtualLabModuleForChapter('ipas', 1), null);
+
+  assert.equal(getVirtualLabModuleForChapter('matematika', 4)?.simKey, 'mtk_bab4_lab_garis_bilangan');
+  assert.equal(getVirtualLabModuleForChapter('matematika', 6)?.simKey, 'mtk_bab6_lab_lampu_berkedip');
+  assert.equal(getVirtualLabModuleForChapter('matematika', 17)?.simKey, 'mtk_bab17_lab_balapan_jkw');
+  assert.equal(getVirtualLabModuleForChapter('matematika', 22)?.simKey, 'mtk_bab22_lab_diagram_hidup');
+  assert.equal(getVirtualLabModuleForChapter('matematika', 23)?.simKey, 'mtk_bab23_lab_baca_diagram');
+
+  assert.equal(getVirtualLabModuleForChapter('ipas', 4)?.simKey, 'ipas_bab4_perubahan_wujud');
+  for (const ipasBab of [1, 2, 3, 5, 6, 7, 8, 9, 10, 11]) {
+    assert.equal(getVirtualLabModuleForChapter('ipas', ipasBab), null, `IPAS Bab ${ipasBab} should remain unregistered`);
+  }
   assert.equal(getVirtualLabModuleForChapter('bahasa_indonesia', 1), null);
   assert.equal(getVirtualLabModuleBySimKey('tidak_ada'), null);
 });
@@ -175,4 +179,63 @@ test('Serializers produce clean JSON numeric payloads for Wave 1, 2, and 3 modul
   assert.equal(vPayload.filledLayers, 2);
   assert.equal(vPayload.answerValue, 24);
   assert.equal(vPayload.unit, 'kubus satuan');
+
+  // Wave 4 serializers
+  const nlMod = getVirtualLabModuleBySimKey('mtk_bab4_lab_garis_bilangan')!;
+  const nlPayload = nlMod.serializeStateForSubmit({
+    mode: 'multiply_jump',
+    jumpSize: 6,
+    jumpCount: 8,
+    answerValue: '48',
+  });
+  assert.equal(nlPayload.family, 'B');
+  assert.equal(nlPayload.labKind, 'number_line');
+  assert.equal(nlPayload.jumpSize, 6);
+  assert.equal(nlPayload.jumpCount, 8);
+  assert.equal(nlPayload.answerValue, 48);
+
+  const blMod = getVirtualLabModuleBySimKey('mtk_bab6_lab_lampu_berkedip')!;
+  const blPayload = blMod.serializeStateForSubmit({
+    mode: 'lcm_multiples',
+    selectedA: [4, 8, 12, 16, 20, 24],
+    selectedB: [6, 12, 18, 24],
+    answerValue: 12,
+  });
+  assert.equal(blPayload.family, 'H');
+  assert.equal(blPayload.unit, 'bilangan');
+  assert.deepEqual(blPayload.selectedA, [4, 8, 12, 16, 20, 24]);
+  assert.equal(blPayload.answerValue, 12);
+
+  const jkwMod = getVirtualLabModuleBySimKey('mtk_bab17_lab_balapan_jkw')!;
+  const jkwPayload = jkwMod.serializeStateForSubmit({
+    mode: 'find_speed',
+    speedKmh: 60,
+    simulationRun: true,
+    answerValue: 60,
+  });
+  assert.equal(jkwPayload.family, 'B/E');
+  assert.equal(jkwPayload.labKind, 'jkw_race');
+  assert.equal(jkwPayload.unit, 'km/jam');
+  assert.equal(jkwPayload.speedKmh, 60);
+  assert.equal(jkwPayload.answerValue, 60);
+
+  const lcMod = getVirtualLabModuleBySimKey('mtk_bab22_lab_diagram_hidup')!;
+  const lcPayload = lcMod.serializeStateForSubmit({
+    mode: 'build_bar',
+    values: [8, 12, 6, 10],
+  });
+  assert.equal(lcPayload.family, 'G');
+  assert.equal(lcPayload.unit, 'siswa');
+  assert.deepEqual(lcPayload.values, [8, 12, 6, 10]);
+
+  const rcMod = getVirtualLabModuleBySimKey('mtk_bab23_lab_baca_diagram')!;
+  const rcPayload = rcMod.serializeStateForSubmit({
+    mode: 'diff_max_min',
+    highlightedIndices: [2, 1],
+    answerValue: '8',
+  });
+  assert.equal(rcPayload.family, 'G');
+  assert.equal(rcPayload.unit, 'siswa');
+  assert.deepEqual(rcPayload.highlightedIndices, [1, 2]);
+  assert.equal(rcPayload.answerValue, 8);
 });

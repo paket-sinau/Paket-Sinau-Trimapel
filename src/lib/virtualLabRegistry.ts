@@ -39,6 +39,19 @@ import {
   normalizeUnitCubeState,
   sumCubeHeights,
 } from '../utils/virtualLabWave3';
+import {
+  DEFAULT_FRUIT_LABELS,
+  DEFAULT_FRUIT_VALUES,
+  DEFAULT_SPORTS_LABELS,
+  computeChartStats,
+  computeFrogLanding,
+  formatBusDepartureTime,
+  normalizeBlinkingLightsState,
+  normalizeJkwRaceState,
+  normalizeLivingChartState,
+  normalizeNumberLineState,
+  normalizeReadChartState,
+} from '../utils/virtualLabWave4';
 import { FractionLabSim, type VirtualLabSimProps } from '../components/labs/FractionLabSim';
 import { PhaseChangeLabSim } from '../components/labs/PhaseChangeLabSim';
 import { FractionCompareLabSim } from '../components/labs/FractionCompareLabSim';
@@ -56,6 +69,11 @@ import { PolygonDragLabSim } from '../components/labs/PolygonDragLabSim';
 import { UnitCubeLabSim } from '../components/labs/UnitCubeLabSim';
 import { GridAreaLabSim } from '../components/labs/GridAreaLabSim';
 import { BoxVolumeLabSim } from '../components/labs/BoxVolumeLabSim';
+import { NumberLineJumpLabSim } from '../components/labs/NumberLineJumpLabSim';
+import { BlinkingLightsLabSim } from '../components/labs/BlinkingLightsLabSim';
+import { JkwRaceLabSim } from '../components/labs/JkwRaceLabSim';
+import { LivingChartLabSim } from '../components/labs/LivingChartLabSim';
+import { ReadChartLabSim } from '../components/labs/ReadChartLabSim';
 
 // Thin domain-configured wrappers sharing ONE ConversionStairsSim component across Bab 10, 12, 14
 function LengthStairsSim(props: VirtualLabSimProps) {
@@ -816,6 +834,227 @@ export const VIRTUAL_LAB_MODULES: ReadonlyArray<VirtualLabModuleDefinition> = [
         return `${clean.filledLayers * 15} / 60 liter`;
       }
       return `${computeBoxFilledCubes(clean).totalFilled} kubus terisi`;
+    },
+  },
+  // ============================================================================
+  // WAVE 4 — BILANGAN, KECEPATAN, DAN DATA (KELUARGA B, H, B/E, G)
+  // ============================================================================
+  {
+    simKey: 'mtk_bab4_lab_garis_bilangan',
+    subject: 'matematika',
+    chapterOrderIndex: 4,
+    title: 'Lab Garis Bilangan Lompat',
+    shortGoal: 'Atur lompatan katak perkalian, pilih urutan operasi campuran, dan telusuri alur hitung beruntun.',
+    families: ['B'],
+    defaultInitialState: {
+      family: 'B',
+      labKind: 'number_line',
+      mode: 'multiply_jump',
+      targetValue: 48,
+      jumpSize: 0,
+      jumpCount: 0,
+      selectedOrderKey: null,
+      flowchartStep: 0,
+      flowchartDone: false,
+      unit: 'satuan',
+      answerValue: null,
+    },
+    Component: NumberLineJumpLabSim,
+    serializeStateForSubmit: (state) => {
+      const clean = normalizeNumberLineState(state);
+      return {
+        family: 'B',
+        labKind: 'number_line',
+        mode: clean.mode,
+        jumpSize: clean.jumpSize,
+        jumpCount: clean.jumpCount,
+        selectedOrderKey: clean.selectedOrderKey,
+        flowchartDone: clean.flowchartDone,
+        unit: clean.unit,
+        answerValue: clean.answerValue,
+      };
+    },
+    describeState: (state) => {
+      const clean = normalizeNumberLineState(state);
+      if (clean.mode === 'order_of_ops') {
+        return clean.selectedOrderKey === 'mul_then_add' ? 'Perkalian dulu' : 'Urutan belum dipilih';
+      }
+      if (clean.mode === 'flowchart') {
+        return `Langkah ${clean.flowchartStep}/3`;
+      }
+      return `${clean.jumpCount} × ${clean.jumpSize} = ${computeFrogLanding(clean.jumpSize, clean.jumpCount)}`;
+    },
+  },
+  {
+    simKey: 'mtk_bab6_lab_lampu_berkedip',
+    subject: 'matematika',
+    chapterOrderIndex: 6,
+    title: 'Lab Lampu Berkedip',
+    shortGoal: 'Nyalakan petak kelipatan dan faktor untuk menemukan KPK, FPB, serta jadwal keberangkatan bus bersama.',
+    families: ['H'],
+    defaultInitialState: {
+      family: 'H',
+      labKind: 'blinking_lights',
+      mode: 'lcm_multiples',
+      gridMax: 24,
+      numA: 4,
+      numB: 6,
+      selectedA: [],
+      selectedB: [],
+      activeLamp: 'A',
+      elapsedMinutes: 0,
+      timeAnswer: '',
+      unit: 'bilangan',
+      answerValue: null,
+    },
+    Component: BlinkingLightsLabSim,
+    serializeStateForSubmit: (state) => {
+      const clean = normalizeBlinkingLightsState(state);
+      return {
+        family: 'H',
+        labKind: 'blinking_lights',
+        mode: clean.mode,
+        selectedA: clean.selectedA,
+        selectedB: clean.selectedB,
+        elapsedMinutes: clean.elapsedMinutes,
+        timeAnswer: clean.timeAnswer.trim(),
+        unit: clean.unit,
+        answerValue: clean.answerValue,
+      };
+    },
+    describeState: (state) => {
+      const clean = normalizeBlinkingLightsState(state);
+      if (clean.mode === 'bus_schedule') {
+        return `Pukul ${formatBusDepartureTime(clean.elapsedMinutes)}`;
+      }
+      return `Lampu A: ${clean.selectedA.length}, Lampu B: ${clean.selectedB.length}`;
+    },
+  },
+  {
+    simKey: 'mtk_bab17_lab_balapan_jkw',
+    subject: 'matematika',
+    chapterOrderIndex: 17,
+    title: 'Lab Balapan JKW',
+    shortGoal: 'Atur kecepatan agar tiba tepat waktu, ubah km/jam ke m/detik, dan simulasikan dua mobil berpapasan.',
+    families: ['B', 'E'],
+    defaultInitialState: {
+      family: 'B/E',
+      labKind: 'jkw_race',
+      mode: 'find_speed',
+      distanceKm: 120,
+      targetHours: 2,
+      speedKmh: 40,
+      speedAKmh: 40,
+      speedBKmh: 60,
+      elapsedHours: 0,
+      simulationRun: false,
+      unit: 'km/jam',
+      answerValue: null,
+    },
+    Component: JkwRaceLabSim,
+    serializeStateForSubmit: (state) => {
+      const clean = normalizeJkwRaceState(state);
+      return {
+        family: 'B/E',
+        labKind: 'jkw_race',
+        mode: clean.mode,
+        speedKmh: clean.speedKmh,
+        elapsedHours: clean.elapsedHours,
+        simulationRun: clean.simulationRun,
+        unit: clean.unit,
+        answerValue: clean.answerValue,
+      };
+    },
+    describeState: (state) => {
+      const clean = normalizeJkwRaceState(state);
+      if (clean.mode === 'meet_opposite') {
+        return `${formatIdNumber(clean.elapsedHours, 1)} jam`;
+      }
+      return `${clean.speedKmh} km/jam`;
+    },
+  },
+  {
+    simKey: 'mtk_bab22_lab_diagram_hidup',
+    subject: 'matematika',
+    chapterOrderIndex: 22,
+    title: 'Lab Diagram Hidup',
+    shortGoal: 'Susun diagram batang, piktogram, tabel, dan diagram garis dari satu sumber data yang saling terhubung.',
+    families: ['G'],
+    defaultInitialState: {
+      family: 'G',
+      labKind: 'living_chart',
+      mode: 'build_bar',
+      title: 'Olahraga Kesukaan Kelas',
+      activeView: 'bar',
+      categories: [...DEFAULT_SPORTS_LABELS],
+      values: [0, 0, 0, 0],
+      pictogramScale: 5,
+      targetStudents: 20,
+      iconCount: 0,
+      unit: 'siswa',
+      selectedChoiceKey: null,
+      answerValue: null,
+    },
+    Component: LivingChartLabSim,
+    serializeStateForSubmit: (state) => {
+      const clean = normalizeLivingChartState(state);
+      return {
+        family: 'G',
+        labKind: 'living_chart',
+        mode: clean.mode,
+        values: clean.values,
+        iconCount: clean.iconCount,
+        selectedChoiceKey: clean.selectedChoiceKey,
+        unit: clean.unit,
+        answerValue: clean.answerValue,
+      };
+    },
+    describeState: (state) => {
+      const clean = normalizeLivingChartState(state);
+      if (clean.mode === 'build_pictogram') {
+        return `${clean.iconCount} gambar (${clean.iconCount * clean.pictogramScale} siswa)`;
+      }
+      return `Data: [${clean.values.join(', ')}]`;
+    },
+  },
+  {
+    simKey: 'mtk_bab23_lab_baca_diagram',
+    subject: 'matematika',
+    chapterOrderIndex: 23,
+    title: 'Lab Baca Diagram',
+    shortGoal: 'Sorot batang tertinggi dan terendah, hitung jumlah data, serta ratakan batang untuk menemukan rata-rata.',
+    families: ['G'],
+    defaultInitialState: {
+      family: 'G',
+      labKind: 'read_chart',
+      mode: 'diff_max_min',
+      title: 'Buah Kesukaan Kelas',
+      categories: [...DEFAULT_FRUIT_LABELS],
+      values: [...DEFAULT_FRUIT_VALUES],
+      highlightedIndices: [],
+      flattened: false,
+      unit: 'siswa',
+      answerValue: null,
+    },
+    Component: ReadChartLabSim,
+    serializeStateForSubmit: (state) => {
+      const clean = normalizeReadChartState(state);
+      return {
+        family: 'G',
+        labKind: 'read_chart',
+        mode: clean.mode,
+        highlightedIndices: clean.highlightedIndices,
+        flattened: clean.flattened,
+        unit: clean.unit,
+        answerValue: clean.answerValue,
+      };
+    },
+    describeState: (state) => {
+      const clean = normalizeReadChartState(state);
+      if (clean.mode === 'average_flatten') {
+        return clean.flattened ? `Diratakan: ${formatIdNumber(computeChartStats(clean.values).mean, 1)}` : 'Belum diratakan';
+      }
+      return `${clean.highlightedIndices.length} batang disorot`;
     },
   },
 ];

@@ -294,6 +294,93 @@ export interface BoxVolumeLabState {
   answerValue: number | null;
 }
 
+/** Family B — Lab Garis Bilangan Lompat (Matematika Bab 4). */
+export interface NumberLineLabState {
+  family: 'B';
+  labKind: 'number_line';
+  mode: 'multiply_jump' | 'order_of_ops' | 'flowchart';
+  targetValue: number;
+  jumpSize: number;
+  jumpCount: number;
+  selectedOrderKey: string | null;
+  flowchartStep: number; // 0..3
+  flowchartDone: boolean;
+  unit: 'satuan';
+  answerValue: number | null;
+}
+
+/** Family H — Lab Lampu Berkedip KPK/FPB (Matematika Bab 6). */
+export interface BlinkingLightsLabState {
+  family: 'H';
+  labKind: 'blinking_lights';
+  mode: 'lcm_multiples' | 'gcd_factors' | 'bus_schedule';
+  gridMax: number;
+  numA: number;
+  numB: number;
+  selectedA: number[];
+  selectedB: number[];
+  activeLamp: 'A' | 'B';
+  elapsedMinutes: number;
+  timeAnswer: string;
+  unit: 'menit' | 'jam' | 'bilangan';
+  answerValue: number | null;
+}
+
+/** Family B/E — Lab Balapan JKW (Matematika Bab 17). */
+export interface JkwRaceLabState {
+  family: 'B/E';
+  labKind: 'jkw_race';
+  mode: 'find_speed' | 'convert_speed' | 'meet_opposite';
+  distanceKm: number;
+  targetHours: number;
+  speedKmh: number;
+  speedAKmh: number;
+  speedBKmh: number;
+  elapsedHours: number;
+  simulationRun: boolean;
+  unit: 'km' | 'km/jam' | 'm/detik' | 'jam';
+  answerValue: number | null;
+}
+
+export interface ChartDataPoint {
+  key: string;
+  label: string;
+  value: number;
+}
+
+export type ChartViewTab = 'bar' | 'pictogram' | 'table' | 'line';
+
+/** Family G — Lab Diagram Hidup (Matematika Bab 22). */
+export interface LivingChartLabState {
+  family: 'G';
+  labKind: 'living_chart';
+  mode: 'build_bar' | 'build_pictogram' | 'build_line';
+  title: string;
+  activeView: ChartViewTab;
+  categories: string[];
+  values: number[];
+  pictogramScale: number; // e.g. 5 siswa per icon
+  targetStudents: number;
+  iconCount: number;
+  unit: 'siswa' | 'pengunjung' | 'gambar';
+  selectedChoiceKey: string | null;
+  answerValue: number | null;
+}
+
+/** Family G — Lab Baca Diagram (Matematika Bab 23). */
+export interface ReadChartLabState {
+  family: 'G';
+  labKind: 'read_chart';
+  mode: 'diff_max_min' | 'total_sum' | 'average_flatten';
+  title: string;
+  categories: string[];
+  values: number[];
+  highlightedIndices: number[];
+  flattened: boolean;
+  unit: 'siswa';
+  answerValue: number | null;
+}
+
 export type VirtualLabStatePayload =
   | FractionLabState
   | PhaseChangeLabState
@@ -312,6 +399,11 @@ export type VirtualLabStatePayload =
   | UnitCubeLabState
   | GridAreaLabState
   | BoxVolumeLabState
+  | NumberLineLabState
+  | BlinkingLightsLabState
+  | JkwRaceLabState
+  | LivingChartLabState
+  | ReadChartLabState
   | Record<string, unknown>;
 
 export interface StudentLabTask {
