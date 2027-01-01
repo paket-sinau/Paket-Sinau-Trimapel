@@ -6,8 +6,8 @@ import {
   getVirtualLabModuleForChapter,
 } from './virtualLabRegistry';
 
-test('Registry loads exactly 15 modules (2 Wave 0 + 8 Wave 1 + 5 Wave 2)', () => {
-  assert.equal(VIRTUAL_LAB_MODULES.length, 15);
+test('Registry loads exactly 19 modules (2 Wave 0 + 8 Wave 1 + 5 Wave 2 + 4 Wave 3)', () => {
+  assert.equal(VIRTUAL_LAB_MODULES.length, 19);
 
   const expectedKeys = [
     'mtk_bab1_pecahan_senilai',
@@ -25,6 +25,10 @@ test('Registry loads exactly 15 modules (2 Wave 0 + 8 Wave 1 + 5 Wave 2)', () =>
     'mtk_bab13_lab_neraca',
     'mtk_bab15_lab_jam_jarum',
     'mtk_bab20_lab_busur_derajat',
+    'mtk_bab7_lab_seret_titik',
+    'mtk_bab8_lab_kubus_satuan',
+    'mtk_bab18_lab_petak_satuan',
+    'mtk_bab19_lab_isi_kubus',
   ];
 
   for (const key of expectedKeys) {
@@ -34,7 +38,7 @@ test('Registry loads exactly 15 modules (2 Wave 0 + 8 Wave 1 + 5 Wave 2)', () =>
   }
 });
 
-test('Registry separates Wave 1/2 chapters and excludes unregistered / Bahasa Indonesia chapters', () => {
+test('Registry separates Wave 1/2/3 chapters and excludes unregistered / Bahasa Indonesia chapters', () => {
   assert.equal(getVirtualLabModuleForChapter('matematika', 10)?.simKey, 'mtk_bab10_tangga_panjang');
   assert.equal(getVirtualLabModuleForChapter('matematika', 12)?.simKey, 'mtk_bab12_tangga_liter');
   assert.equal(getVirtualLabModuleForChapter('matematika', 14)?.simKey, 'mtk_bab14_tangga_berat');
@@ -43,8 +47,12 @@ test('Registry separates Wave 1/2 chapters and excludes unregistered / Bahasa In
   assert.equal(getVirtualLabModuleForChapter('matematika', 13)?.simKey, 'mtk_bab13_lab_neraca');
   assert.equal(getVirtualLabModuleForChapter('matematika', 15)?.simKey, 'mtk_bab15_lab_jam_jarum');
   assert.equal(getVirtualLabModuleForChapter('matematika', 20)?.simKey, 'mtk_bab20_lab_busur_derajat');
+  assert.equal(getVirtualLabModuleForChapter('matematika', 7)?.simKey, 'mtk_bab7_lab_seret_titik');
+  assert.equal(getVirtualLabModuleForChapter('matematika', 8)?.simKey, 'mtk_bab8_lab_kubus_satuan');
+  assert.equal(getVirtualLabModuleForChapter('matematika', 18)?.simKey, 'mtk_bab18_lab_petak_satuan');
+  assert.equal(getVirtualLabModuleForChapter('matematika', 19)?.simKey, 'mtk_bab19_lab_isi_kubus');
 
-  for (const unreg of [4, 6, 7, 8, 17, 18, 19, 22, 23]) {
+  for (const unreg of [4, 6, 17, 22, 23]) {
     assert.equal(getVirtualLabModuleForChapter('matematika', unreg), null, `Math Bab ${unreg} should still be unregistered`);
   }
   assert.equal(getVirtualLabModuleForChapter('ipas', 1), null);
@@ -52,7 +60,7 @@ test('Registry separates Wave 1/2 chapters and excludes unregistered / Bahasa In
   assert.equal(getVirtualLabModuleBySimKey('tidak_ada'), null);
 });
 
-test('Serializers produce clean JSON numeric payloads for Wave 1 and Wave 2 modules', () => {
+test('Serializers produce clean JSON numeric payloads for Wave 1, 2, and 3 modules', () => {
   const stairsMod = getVirtualLabModuleBySimKey('mtk_bab10_tangga_panjang')!;
   const sPayload = stairsMod.serializeStateForSubmit({
     domain: 'length',
@@ -130,4 +138,41 @@ test('Serializers produce clean JSON numeric payloads for Wave 1 and Wave 2 modu
   });
   assert.equal(proPayload.angleDeg, 60);
   assert.equal(proPayload.unit, 'derajat');
+
+  const polyMod = getVirtualLabModuleBySimKey('mtk_bab7_lab_seret_titik')!;
+  const pPayload = polyMod.serializeStateForSubmit({
+    mode: 'make_trapezoid',
+    vertices: [{ x: 2, y: 1 }, { x: 4, y: 1 }, { x: 5, y: 4 }, { x: 1, y: 4 }],
+    selectedChoiceKey: 'tepat_sepasang_sejajar',
+  });
+  assert.equal(pPayload.family, 'D');
+  assert.equal((pPayload.vertices as unknown[]).length, 4);
+
+  const cubeMod = getVirtualLabModuleBySimKey('mtk_bab8_lab_kubus_satuan')!;
+  const cuPayload = cubeMod.serializeStateForSubmit({
+    mode: 'match_target',
+    gridHeights: [[2, 1, 1], [1, 1, 0]],
+  });
+  assert.deepEqual(cuPayload.gridHeights, [[2, 1, 1], [1, 1, 0]]);
+  assert.equal(cuPayload.unit, 'kubus satuan');
+
+  const areaMod = getVirtualLabModuleBySimKey('mtk_bab18_lab_petak_satuan')!;
+  const aPayload = areaMod.serializeStateForSubmit({
+    mode: 'circle_rope',
+    ropeLengthCm: 44,
+    answerValue: 44,
+  });
+  assert.equal(aPayload.ropeLengthCm, 44);
+  assert.equal(aPayload.answerValue, 44);
+  assert.equal(aPayload.unit, 'cm');
+
+  const volMod = getVirtualLabModuleBySimKey('mtk_bab19_lab_isi_kubus')!;
+  const vPayload = volMod.serializeStateForSubmit({
+    mode: 'fill_box',
+    filledLayers: 2,
+    answerValue: 24,
+  });
+  assert.equal(vPayload.filledLayers, 2);
+  assert.equal(vPayload.answerValue, 24);
+  assert.equal(vPayload.unit, 'kubus satuan');
 });

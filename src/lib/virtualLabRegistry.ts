@@ -27,6 +27,18 @@ import {
   normalizeRulerState,
   sumBalanceWeights,
 } from '../utils/virtualLabWave2';
+import {
+  DEFAULT_POLYGON_SORT_CARDS,
+  DEFAULT_TARGET_CUBE_HEIGHTS,
+  analyzePolygon,
+  computeBoxFilledCubes,
+  computeRectMetrics,
+  normalizeBoxVolumeState,
+  normalizeGridAreaState,
+  normalizePolygonDragState,
+  normalizeUnitCubeState,
+  sumCubeHeights,
+} from '../utils/virtualLabWave3';
 import { FractionLabSim, type VirtualLabSimProps } from '../components/labs/FractionLabSim';
 import { PhaseChangeLabSim } from '../components/labs/PhaseChangeLabSim';
 import { FractionCompareLabSim } from '../components/labs/FractionCompareLabSim';
@@ -40,6 +52,10 @@ import { GraduatedCylinderLabSim } from '../components/labs/GraduatedCylinderLab
 import { BalanceScaleLabSim } from '../components/labs/BalanceScaleLabSim';
 import { AnalogClockLabSim } from '../components/labs/AnalogClockLabSim';
 import { ProtractorAngleLabSim } from '../components/labs/ProtractorAngleLabSim';
+import { PolygonDragLabSim } from '../components/labs/PolygonDragLabSim';
+import { UnitCubeLabSim } from '../components/labs/UnitCubeLabSim';
+import { GridAreaLabSim } from '../components/labs/GridAreaLabSim';
+import { BoxVolumeLabSim } from '../components/labs/BoxVolumeLabSim';
 
 // Thin domain-configured wrappers sharing ONE ConversionStairsSim component across Bab 10, 12, 14
 function LengthStairsSim(props: VirtualLabSimProps) {
@@ -66,7 +82,7 @@ export interface VirtualLabModuleDefinition {
 }
 
 /**
- * Complete registry of Virtual Lab modules (Wave 0: 2 + Wave 1: 8 + Wave 2: 5 = 15 total).
+ * Complete registry of Virtual Lab modules (Wave 0: 2 + Wave 1: 8 + Wave 2: 5 + Wave 3: 4 = 19 total).
  */
 export const VIRTUAL_LAB_MODULES: ReadonlyArray<VirtualLabModuleDefinition> = [
   // === GELOMBANG 0 (2 lab) ===
@@ -617,6 +633,189 @@ export const VIRTUAL_LAB_MODULES: ReadonlyArray<VirtualLabModuleDefinition> = [
         return clean.protractorPlaced ? 'Busur terpasang' : 'Pasang busur';
       }
       return `${clean.angleDeg}° · ${getAngleTypeLabel(clean.selectedAngleType)}`;
+    },
+  },
+
+  // === GELOMBANG 3 (4 lab Matematika keluarga D — Bangun Manipulatif) ===
+  {
+    simKey: 'mtk_bab7_lab_seret_titik',
+    subject: 'matematika',
+    chapterOrderIndex: 7,
+    title: 'Lab Seret Titik Bangun',
+    shortGoal: 'Seret titik sudut bangun di papan petak, kenali sifat sisi sejajar, dan sortir segi banyak.',
+    families: ['D'],
+    defaultInitialState: {
+      family: 'D',
+      labKind: 'polygon_drag',
+      mode: 'make_trapezoid',
+      gridCols: 8,
+      gridRows: 6,
+      vertices: [
+        { x: 1, y: 1 },
+        { x: 5, y: 1 },
+        { x: 5, y: 4 },
+        { x: 1, y: 4 },
+      ],
+      markedEqualEdges: [],
+      sortCards: [...DEFAULT_POLYGON_SORT_CARDS],
+      sortAssignments: {},
+      selectedChoiceKey: null,
+    },
+    Component: PolygonDragLabSim,
+    serializeStateForSubmit: (state) => {
+      const clean = normalizePolygonDragState(state);
+      return {
+        family: 'D',
+        labKind: 'polygon_drag',
+        mode: clean.mode,
+        vertices: clean.vertices,
+        markedEqualEdges: clean.markedEqualEdges,
+        sortAssignments: clean.sortAssignments,
+        selectedChoiceKey: clean.selectedChoiceKey,
+      };
+    },
+    describeState: (state) => {
+      const clean = normalizePolygonDragState(state);
+      if (clean.mode === 'sort_polygons') {
+        const done = Object.values(clean.sortAssignments).filter(Boolean).length;
+        return `${done}/${clean.sortCards.length} kartu tersortir`;
+      }
+      return analyzePolygon(clean.vertices).shapeName;
+    },
+  },
+  {
+    simKey: 'mtk_bab8_lab_kubus_satuan',
+    subject: 'matematika',
+    chapterOrderIndex: 8,
+    title: 'Lab Kubus Satuan',
+    shortGoal: 'Susun kubus isometrik, putar sudut pandang depan/samping/atas, dan lipat jaring-jaring kubus.',
+    families: ['D'],
+    defaultInitialState: {
+      family: 'D',
+      labKind: 'unit_cube',
+      mode: 'match_target',
+      rows: 2,
+      cols: 3,
+      maxHeight: 3,
+      gridHeights: [
+        [0, 0, 0],
+        [0, 0, 0],
+      ],
+      targetHeights: DEFAULT_TARGET_CUBE_HEIGHTS.map((r) => [...r]),
+      viewMode: 'iso',
+      netFolded: false,
+      netFoldedOnce: false,
+      netTargetFace: 'B',
+      unit: 'kubus satuan',
+      selectedChoiceKey: null,
+    },
+    Component: UnitCubeLabSim,
+    serializeStateForSubmit: (state) => {
+      const clean = normalizeUnitCubeState(state);
+      return {
+        family: 'D',
+        labKind: 'unit_cube',
+        mode: clean.mode,
+        gridHeights: clean.gridHeights,
+        netFoldedOnce: clean.netFoldedOnce,
+        unit: clean.unit,
+        selectedChoiceKey: clean.selectedChoiceKey,
+      };
+    },
+    describeState: (state) => {
+      const clean = normalizeUnitCubeState(state);
+      if (clean.mode === 'cube_net') {
+        return clean.netFolded ? 'Jaring terlipat' : 'Jaring terbuka';
+      }
+      return `${sumCubeHeights(clean.gridHeights)} kubus satuan`;
+    },
+  },
+  {
+    simKey: 'mtk_bab18_lab_petak_satuan',
+    subject: 'matematika',
+    chapterOrderIndex: 18,
+    title: 'Lab Petak Satuan',
+    shortGoal: 'Hitung keliling dan luas bangun di papan petak serta ukur keliling lingkaran dengan tali maya.',
+    families: ['D'],
+    defaultInitialState: {
+      family: 'D',
+      labKind: 'grid_area',
+      mode: 'rect_area_perimeter',
+      gridCols: 10,
+      gridRows: 8,
+      width: 4,
+      height: 3,
+      showGuideRect: false,
+      diameterCm: 14,
+      ropeLengthCm: 0,
+      unit: 'satuan',
+      answerValue: null,
+    },
+    Component: GridAreaLabSim,
+    serializeStateForSubmit: (state) => {
+      const clean = normalizeGridAreaState(state);
+      return {
+        family: 'D',
+        labKind: 'grid_area',
+        mode: clean.mode,
+        width: clean.width,
+        height: clean.height,
+        ropeLengthCm: clean.ropeLengthCm,
+        unit: clean.unit,
+        answerValue: clean.answerValue,
+      };
+    },
+    describeState: (state) => {
+      const clean = normalizeGridAreaState(state);
+      if (clean.mode === 'circle_rope') {
+        return `Tali ${clean.ropeLengthCm} cm`;
+      }
+      const m = computeRectMetrics(clean.width, clean.height);
+      return `${clean.width}×${clean.height} (luas ${m.area})`;
+    },
+  },
+  {
+    simKey: 'mtk_bab19_lab_isi_kubus',
+    subject: 'matematika',
+    chapterOrderIndex: 19,
+    title: 'Lab Isi Kubus',
+    shortGoal: 'Isi balok lapis demi lapis, ubah cm³ ke liter pada akuarium, dan hitung bangun gabungan.',
+    families: ['D'],
+    defaultInitialState: {
+      family: 'D',
+      labKind: 'box_volume',
+      mode: 'fill_box',
+      boxL: 4,
+      boxW: 3,
+      boxH: 2,
+      filledLayers: 0,
+      boxBL: 2,
+      boxBW: 3,
+      boxBH: 2,
+      filledLayersB: 0,
+      separated: false,
+      unit: 'kubus satuan',
+      answerValue: null,
+    },
+    Component: BoxVolumeLabSim,
+    serializeStateForSubmit: (state) => {
+      const clean = normalizeBoxVolumeState(state);
+      return {
+        family: 'D',
+        labKind: 'box_volume',
+        mode: clean.mode,
+        filledLayers: clean.filledLayers,
+        filledLayersB: clean.filledLayersB,
+        unit: clean.unit,
+        answerValue: clean.answerValue,
+      };
+    },
+    describeState: (state) => {
+      const clean = normalizeBoxVolumeState(state);
+      if (clean.mode === 'aquarium_liter') {
+        return `${clean.filledLayers * 15} / 60 liter`;
+      }
+      return `${computeBoxFilledCubes(clean).totalFilled} kubus terisi`;
     },
   },
 ];

@@ -214,6 +214,86 @@ export interface ProtractorLabState {
   answerValue: number | null;
 }
 
+/** Family D — Lab Seret Titik Bangun (Matematika Bab 7). */
+export interface GridPoint {
+  x: number;
+  y: number;
+}
+
+export interface PolygonSortCardItem {
+  key: string;
+  label: string;
+  sides: number;
+  shapeKind: string;
+}
+
+export interface PolygonDragLabState {
+  family: 'D';
+  labKind: 'polygon_drag';
+  mode: 'make_trapezoid' | 'make_isosceles' | 'sort_polygons';
+  gridCols: number;
+  gridRows: number;
+  vertices: GridPoint[];
+  markedEqualEdges: number[];
+  sortCards: PolygonSortCardItem[];
+  sortAssignments: Record<string, 'beraturan' | 'tidak_beraturan' | null>;
+  selectedChoiceKey: string | null;
+}
+
+/** Family D — Lab Kubus Satuan (Matematika Bab 8). */
+export type CubeViewMode = 'iso' | 'front' | 'side' | 'top';
+
+export interface UnitCubeLabState {
+  family: 'D';
+  labKind: 'unit_cube';
+  mode: 'match_target' | 'top_view' | 'cube_net';
+  rows: number; // 2
+  cols: number; // 3
+  maxHeight: number; // 3
+  gridHeights: number[][]; // rows x cols (0..maxHeight)
+  targetHeights: number[][]; // rows x cols deterministic target
+  viewMode: CubeViewMode;
+  netFolded: boolean;
+  netFoldedOnce: boolean;
+  netTargetFace: string;
+  unit: 'kubus satuan';
+  selectedChoiceKey: string | null;
+}
+
+/** Family D — Lab Petak Satuan (Matematika Bab 18). */
+export interface GridAreaLabState {
+  family: 'D';
+  labKind: 'grid_area';
+  mode: 'rect_area_perimeter' | 'triangle_area' | 'circle_rope';
+  gridCols: number;
+  gridRows: number;
+  width: number;
+  height: number;
+  showGuideRect: boolean;
+  diameterCm: number;
+  ropeLengthCm: number;
+  unit: 'satuan' | 'petak satuan' | 'cm' | 'cm²';
+  answerValue: number | null;
+}
+
+/** Family D — Lab Isi Kubus (Matematika Bab 19). */
+export interface BoxVolumeLabState {
+  family: 'D';
+  labKind: 'box_volume';
+  mode: 'fill_box' | 'aquarium_liter' | 'composite_boxes';
+  boxL: number;
+  boxW: number;
+  boxH: number;
+  filledLayers: number;
+  boxBL: number;
+  boxBW: number;
+  boxBH: number;
+  filledLayersB: number;
+  separated: boolean;
+  unit: 'kubus satuan' | 'liter';
+  answerValue: number | null;
+}
+
 export type VirtualLabStatePayload =
   | FractionLabState
   | PhaseChangeLabState
@@ -228,6 +308,10 @@ export type VirtualLabStatePayload =
   | BalanceLabState
   | ClockLabState
   | ProtractorLabState
+  | PolygonDragLabState
+  | UnitCubeLabState
+  | GridAreaLabState
+  | BoxVolumeLabState
   | Record<string, unknown>;
 
 export interface StudentLabTask {
